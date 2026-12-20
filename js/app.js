@@ -436,9 +436,26 @@
   canvas.addEventListener('pointerup', endStroke);
   canvas.addEventListener('pointercancel', endStroke);
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  // iOS: stop the page from scrolling or zooming while writing.
-  canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 1 && allowFinger()) e.preventDefault(); }, { passive: false });
-  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  // iOS: stop Safari from zooming or scrolling while writing. Quick Pencil
+  // strokes one after another otherwise count as a double-tap and zoom in.
+  // Pointer events still arrive when these touch events are cancelled.
+  const block = (e) => { if (e.cancelable) e.preventDefault(); };
+  for (const type of ['touchstart', 'touchmove', 'touchend', 'dblclick']) {
+    canvas.addEventListener(type, block, { passive: false });
+  }
+  // Anywhere on a worksheet: no pinch zoom, no double-tap zoom.
+  const sheetEl = $('#sheet');
+  sheetEl.addEventListener('touchmove', (e) => { if (e.touches.length > 1) block(e); }, { passive: false });
+  sheetEl.addEventListener('dblclick', block);
+  let lastTouchEnd = 0;
+  sheetEl.addEventListener('touchend', (e) => {
+    const now = e.timeStamp;
+    if (now - lastTouchEnd < 350 && !e.target.closest('button, a')) block(e);
+    lastTouchEnd = now;
+  }, { passive: false });
+  for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(type, (e) => { if (ink.mode) block(e); }, { passive: false });
+  }
 
   // ---------------------------------------------------------------------------
   // Toolbar

@@ -101,6 +101,7 @@ button, .btn { font: inherit; }
 /* ---------------- Worksheet ---------------- */
 
 #sheet {
+  touch-action: none; /* no pinch or double-tap zoom on a worksheet */
   position: fixed;
   inset: 0;
   display: flex;
