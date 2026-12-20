@@ -1,13 +1,20 @@
 # Trace & Write ✏️
 
-ABC handwriting worksheets for iPad and Apple Pencil: 26 capital letter pages
-(print) and 26 small letter pages (joined cursive), in the style of a printed
-handwriting book. Each page has:
+ABC and 123 handwriting worksheets for iPad and Apple Pencil: 26 capital letter
+pages (print), 26 small letter pages (joined cursive), 20 English number pages
+(1–20) and 20 Bengali number pages (১–২০), in the style of a printed
+handwriting book. Each letter page has:
 
 - a large model letter with numbered stroke-order dots,
 - book-style writing rows: an orange box split into three equal bands by two blue lines,
 - a dotted row to trace, a row that starts with one dotted letter, and a blank row,
 - a picture word ("apple 🍎", "ball ⚽", …) to trace and write.
+
+Each number page has:
+
+- a large model number with numbered stroke-order dots,
+- its name ("THREE", "তিন") and things to count in ten frames,
+- a grid of boxes: one model, five dotted numbers to trace, and nine blank boxes.
 
 Kids write directly on the page. With an Apple Pencil:
 

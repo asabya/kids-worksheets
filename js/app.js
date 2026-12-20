@@ -20,10 +20,24 @@
     U: ['umbrella', '☂️'], V: ['van', '🚐'], W: ['whale', '🐳'], X: ['x-ray', '🩻'],
     Y: ['yo-yo', '🪀'], Z: ['zebra', '🦓'],
   };
+  const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
+  const toBn = (n) => String(n).replace(/\d/g, (d) => BN_DIGITS[d]);
+  const EN_WORDS = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN',
+    'ELEVEN', 'TWELVE', 'THIRTEEN', 'FOURTEEN', 'FIFTEEN', 'SIXTEEN', 'SEVENTEEN', 'EIGHTEEN', 'NINETEEN', 'TWENTY'];
+  const BN_WORDS = ['এক', 'দুই', 'তিন', 'চার', 'পাঁচ', 'ছয়', 'সাত', 'আট', 'নয়', 'দশ',
+    'এগারো', 'বারো', 'তেরো', 'চোদ্দ', 'পনেরো', 'ষোলো', 'সতেরো', 'আঠারো', 'উনিশ', 'কুড়ি'];
+  // Things to count on each number page.
+  const COUNT_EMOJI = ['🍎', '⭐', '🐟', '🌸', '🎈', '🐞', '🍓', '🦋', '🚗', '🐥',
+    '🍌', '⚽', '🐢', '🍪', '🌼', '🐸', '🍊', '🐝', '🧁', '🐠'];
+  const BN_FONT = '"Kohinoor Bangla", "Bangla Sangam MN", "Noto Sans Bengali", "Hind Siliguri", sans-serif';
+
   const MODES = {
-    upper: { title: 'Capital Letters', short: 'ABC' },
-    lower: { title: 'Cursive Letters', short: 'abc' },
+    upper: { title: 'Capital Letters', count: 26, label: (i) => LETTERS[i] },
+    lower: { title: 'Cursive Letters', count: 26, label: (i) => LETTERS[i].toLowerCase() },
+    en: { title: 'Numbers', count: 20, label: (i) => String(i + 1), accent: '#16a34a', tint: '#ecfdf3', word: (i) => EN_WORDS[i] },
+    bn: { title: 'বাংলা সংখ্যা', count: 20, label: (i) => toBn(i + 1), accent: '#db2777', tint: '#fdf2f8', word: (i) => BN_WORDS[i], bengali: true },
   };
+  const isNumbers = (mode) => mode === 'en' || mode === 'bn';
 
   // Worksheet page in its own units (portrait, roughly the iPad's 3:4 shape).
   const PW = 1000;
@@ -80,6 +94,8 @@
   // Small letters (any all-lowercase text) are written in joined cursive;
   // capitals use the print letters.
   const isCursive = (str) => /[a-z]/.test(str) && !/[A-Z]/.test(str);
+  const isDigit = (ch) => /[0-9০-৯]/.test(ch);
+  const DIGIT_GAP = 30; // room for the stroke-order badges of the second digit
 
   // Lays `str` out as strokes: [{ d, ox, n }] plus the total width.
   function layoutText(str) {
@@ -93,7 +109,9 @@
     chars.forEach((ch, i) => {
       const gl = GLYPHS[ch] || GLYPHS[' '];
       gl.s.forEach((d, n) => items.push({ d, ox: cx, n: n + 1 }));
-      cx += gl.w + (i < chars.length - 1 ? GLYPH_GAP : 0);
+      const next = chars[i + 1];
+      if (next) cx += gl.w + (isDigit(ch) && isDigit(next) ? DIGIT_GAP : GLYPH_GAP);
+      else cx += gl.w;
     });
     return { items, w: cx };
   }
@@ -220,10 +238,92 @@
     }
   }
 
+  // Number page, like the book: a big model number, its name and things to
+  // count, then a grid of boxes (one model, five to trace, the rest blank).
+  function buildNumberSheet(svg, mode, i) {
+    const M = MODES[mode];
+    const n = i + 1;
+    const num = M.label(i);
+    const bnText = (attrs, text) => {
+      const t = el('text', Object.assign({ 'font-family': BN_FONT }, attrs), svg);
+      t.textContent = text;
+      return t;
+    };
+
+    const head = M.bengali
+      ? bnText({ x: 40, y: 40, 'font-size': 26, fill: '#9ca3af', 'font-weight': 700 }, `${M.title} · ${num}`)
+      : el('text', { x: 40, y: 38, 'font-size': 24, fill: '#9ca3af', 'font-weight': 700 }, svg);
+    if (!M.bengali) head.textContent = `${M.title} · ${num}`;
+    if (M.bengali) bnText({ x: 620, y: 40, 'font-size': 26, fill: '#9ca3af', 'font-weight': 700 }, 'নাম');
+    else el('text', { x: 620, y: 38, 'font-size': 24, fill: '#9ca3af', 'font-weight': 700 }, svg).textContent = 'Name';
+    el('line', { x1: 690, x2: 960, y1: 40, y2: 40, stroke: '#d1d5db', 'stroke-width': 2 }, svg);
+
+    // Model number with stroke order.
+    const card = { x: 40, y: 66, w: 360, h: 340 };
+    el('rect', { x: card.x, y: card.y, width: card.w, height: card.h, rx: 30, fill: M.tint, stroke: M.accent, 'stroke-width': 3 }, svg);
+    const nw = textWidth(num);
+    const ms = Math.min(2.3, (card.w - 90) / nw);
+    const model = drawText(svg, num, card.x + (card.w - nw * ms) / 2, card.y + (card.h - 100 * ms) / 2, ms, { color: M.accent, sw: 15 });
+    strokeOrder(svg, model);
+
+    // Its name.
+    if (M.bengali) {
+      bnText({ x: 440, y: 142, 'font-size': 80, 'font-weight': 700, fill: '#1f2937' }, M.word(i));
+    } else {
+      const word = M.word(i);
+      const ws = Math.min(0.62, 520 / textWidth(word));
+      drawText(svg, word, 440, 120 - 50 * ws, ws, { color: '#1f2937', sw: 7 });
+    }
+
+    // Things to count, in ten frames (two frames from 11 to 20).
+    const frames = n > 10 ? 2 : 1;
+    const area = { x: 440, y: 172, w: 520, h: 234 };
+    const rowH = frames === 1 ? 104 : 56;
+    const colW = area.w / 5;
+    const fy0 = area.y + (area.h - frames * 2 * rowH - (frames - 1) * 14) / 2;
+    for (let f = 0; f < frames; f++) {
+      const fy = fy0 + f * (2 * rowH + 14);
+      el('rect', { x: area.x, y: fy, width: area.w, height: 2 * rowH, rx: 12, fill: '#fff', stroke: '#d1d5db', 'stroke-width': 2 }, svg);
+      for (let c = 1; c < 5; c++) el('line', { x1: area.x + c * colW, x2: area.x + c * colW, y1: fy, y2: fy + 2 * rowH, stroke: '#e5e7eb', 'stroke-width': 2 }, svg);
+      el('line', { x1: area.x, x2: area.x + area.w, y1: fy + rowH, y2: fy + rowH, stroke: '#e5e7eb', 'stroke-width': 2 }, svg);
+      for (let k = 0; k < 10; k++) {
+        if (f * 10 + k >= n) break;
+        const t = el('text', {
+          x: area.x + (k % 5 + 0.5) * colW, y: fy + (Math.floor(k / 5) + 0.5) * rowH,
+          'font-size': rowH * 0.7, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, svg);
+        t.textContent = COUNT_EMOJI[i];
+      }
+    }
+
+    // Practice grid.
+    const G = { x: 40, y: 432, w: 920, h: 815, cols: 3, rows: 5 };
+    const cw = G.w / G.cols;
+    const chh = G.h / G.rows;
+    el('rect', { x: G.x, y: G.y, width: G.w, height: chh, fill: M.tint }, svg);
+    for (let c = 1; c < G.cols; c++) el('line', { x1: G.x + c * cw, x2: G.x + c * cw, y1: G.y, y2: G.y + G.h, stroke: '#4b5563', 'stroke-width': 1.8 }, svg);
+    for (let r = 1; r < G.rows; r++) el('line', { x1: G.x, x2: G.x + G.w, y1: G.y + r * chh, y2: G.y + r * chh, stroke: '#4b5563', 'stroke-width': 1.8 }, svg);
+    el('rect', { x: G.x, y: G.y, width: G.w, height: G.h, rx: 14, fill: 'none', stroke: M.accent, 'stroke-width': 3 }, svg);
+    const cs = Math.min(0.95, (cw - 60) / nw);
+    for (let k = 0; k < 6; k++) {
+      const x = G.x + (k % G.cols) * cw + (cw - nw * cs) / 2;
+      const y = G.y + Math.floor(k / G.cols) * chh + (chh - 100 * cs) / 2;
+      if (k === 0) drawText(svg, num, x, y, cs, { color: '#1f2937', sw: 8 });
+      else startDots(svg, drawText(svg, num, x, y, cs, DOTTED));
+    }
+
+    el('circle', { cx: PW / 2, cy: 1290, r: 24, fill: 'none', stroke: '#374151', 'stroke-width': 2.5 }, svg);
+    const pn = M.bengali
+      ? bnText({ x: PW / 2, y: 1299, 'text-anchor': 'middle', 'font-size': 26, fill: '#374151', 'font-weight': 600 }, num)
+      : el('text', { x: PW / 2, y: 1298, 'text-anchor': 'middle', 'font-size': 24, fill: '#374151', 'font-weight': 600 }, svg);
+    if (!M.bengali) pn.textContent = num;
+  }
+
   function buildSheet(svg, mode, i) {
     svg.innerHTML = '';
     svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
     el('rect', { x: 0, y: 0, width: PW, height: PH, fill: '#fff' }, svg);
+    if (isNumbers(mode)) { buildNumberSheet(svg, mode, i); return; }
 
     const L = LETTERS[i];
     const ch = mode === 'upper' ? L : L.toLowerCase();
@@ -499,8 +599,9 @@
     updateButtons();
     if (on) celebrate();
   });
-  $('#btn-prev').addEventListener('click', () => go(ink.mode, (ink.index + 25) % 26));
-  $('#btn-next').addEventListener('click', () => go(ink.mode, (ink.index + 1) % 26));
+  const pageCount = () => MODES[ink.mode].count;
+  $('#btn-prev').addEventListener('click', () => go(ink.mode, (ink.index + pageCount() - 1) % pageCount()));
+  $('#btn-next').addEventListener('click', () => go(ink.mode, (ink.index + 1) % pageCount()));
 
   function updateButtons() {
     document.querySelectorAll('.swatch').forEach((b) => {
@@ -542,9 +643,14 @@
   // Home
   // ---------------------------------------------------------------------------
 
-  function glyphTile(ch) {
+  function glyphTile(ch, number) {
     const w = textWidth(ch);
-    const svg = el('svg', { viewBox: `${(w - 140) / 2} -15 140 180`, 'aria-hidden': 'true' });
+    // Letters leave room for descenders; numbers sit centred and two-digit
+    // numbers get a wider view.
+    const vw = number ? Math.max(130, w + 24) : 140;
+    const vh = number ? vw : 180;
+    const cy = number ? 50 : 75;
+    const svg = el('svg', { viewBox: `${(w - vw) / 2} ${cy - vh / 2} ${vw} ${vh}`, 'aria-hidden': 'true' });
     drawText(svg, ch, 0, 0, 1, { color: 'currentColor', sw: 10 });
     return svg;
   }
@@ -554,19 +660,20 @@
     for (const mode of Object.keys(MODES)) {
       const grid = $(`#grid-${mode}`);
       grid.innerHTML = '';
-      LETTERS.forEach((L, i) => {
-        const ch = mode === 'upper' ? L : L.toLowerCase();
+      for (let i = 0; i < MODES[mode].count; i++) {
+        const ch = MODES[mode].label(i);
         const a = document.createElement('a');
         a.className = 'tile';
         a.href = `#/${mode}/${i}`;
         a.setAttribute('aria-label', `${MODES[mode].title}: ${ch}`);
-        a.appendChild(glyphTile(ch));
+        a.appendChild(glyphTile(ch, isNumbers(mode)));
         if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', '<span class="badge star">⭐</span>');
         else if (store.get(sheetKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
         grid.appendChild(a);
-      });
-      const n = LETTERS.filter((_, i) => done.has(`${mode}:${i}`)).length;
-      $(`#count-${mode}`).textContent = `${n} / 26 ⭐`;
+      }
+      let n = 0;
+      for (let i = 0; i < MODES[mode].count; i++) if (done.has(`${mode}:${i}`)) n++;
+      $(`#count-${mode}`).textContent = `${n} / ${MODES[mode].count} ⭐`;
     }
   }
 
@@ -599,9 +706,9 @@
     ink.history = [];
     ink.strokes = store.get(sheetKey(mode, i), []);
     active = null;
-    const L = LETTERS[i];
-    $('#sheet-title').textContent = mode === 'upper' ? L : L.toLowerCase();
-    document.title = `${MODES[mode].title}: ${mode === 'upper' ? L : L.toLowerCase()} · Trace & Write`;
+    const label = MODES[mode].label(i);
+    $('#sheet-title').textContent = label;
+    document.title = `${MODES[mode].title}: ${label} · Trace & Write`;
     buildSheet($('#page'), mode, i);
     fit();
     updateButtons();
@@ -612,13 +719,13 @@
     $('#sheet').hidden = true;
     $('#home').hidden = false;
     ink.mode = null;
-    document.title = 'Trace & Write · ABC handwriting worksheets';
+    document.title = 'Trace & Write · ABC and 123 handwriting worksheets';
     buildHome();
   }
 
   function route() {
-    const m = location.hash.match(/^#\/(upper|lower)\/(\d+)$/);
-    if (m && +m[2] < 26) showSheet(m[1], +m[2]);
+    const m = location.hash.match(/^#\/(upper|lower|en|bn)\/(\d+)$/);
+    if (m && +m[2] < MODES[m[1]].count) showSheet(m[1], +m[2]);
     else showHome();
   }
 

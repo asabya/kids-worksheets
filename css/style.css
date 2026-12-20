@@ -5,6 +5,8 @@
   --card: #ffffff;
   --upper: #6366f1;
   --lower: #f97316;
+  --en: #16a34a;
+  --bn: #db2777;
   --ok: #16a34a;
   --radius: 18px;
   font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
@@ -69,6 +71,9 @@ button, .btn { font: inherit; }
 }
 .chip-upper { background: var(--upper); }
 .chip-lower { background: var(--lower); }
+.chip-en { background: var(--en); }
+.chip-bn { background: var(--bn); }
+[lang="bn"] { font-family: "Kohinoor Bangla", "Bangla Sangam MN", "Noto Sans Bengali", sans-serif; }
 
 .grid {
   display: grid;
@@ -89,6 +94,8 @@ button, .btn { font: inherit; }
 }
 #grid-upper .tile { color: var(--upper); }
 #grid-lower .tile { color: var(--lower); }
+#grid-en .tile { color: var(--en); }
+#grid-bn .tile { color: var(--bn); }
 .tile svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
 .tile:active { transform: scale(.94); }
 @media (hover: hover) { .tile:hover { border-color: currentColor; } }

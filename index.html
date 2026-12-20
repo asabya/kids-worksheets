@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Trace &amp; Write">
   <meta name="theme-color" content="#fff7e8">
-  <meta name="description" content="Free ABC handwriting worksheets for iPad and Apple Pencil: trace and write capital and small letters.">
-  <title>Trace &amp; Write · ABC handwriting worksheets</title>
+  <meta name="description" content="Free ABC and 123 handwriting worksheets for iPad and Apple Pencil: trace and write capital and small letters, English numbers and Bengali numbers.">
+  <title>Trace &amp; Write · ABC and 123 handwriting worksheets</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -19,7 +19,7 @@
   <section id="home" hidden>
     <header class="hero">
       <h1>Trace <span>&amp;</span> Write <span class="pencil">✏️</span></h1>
-      <p>Pick a letter, trace the dots with your Apple Pencil, then write it on your own.</p>
+      <p>Pick a letter or a number, trace the dots with your Apple Pencil, then write it on your own.</p>
     </header>
 
     <div class="set">
@@ -38,6 +38,22 @@
       <nav class="grid" id="grid-lower"></nav>
     </div>
 
+    <div class="set">
+      <div class="set-head">
+        <h2><span class="chip chip-en">123</span> Numbers <small>1 to 20</small></h2>
+        <span class="count" id="count-en"></span>
+      </div>
+      <nav class="grid" id="grid-en"></nav>
+    </div>
+
+    <div class="set">
+      <div class="set-head">
+        <h2 lang="bn"><span class="chip chip-bn">১২৩</span> বাংলা সংখ্যা <small>১ থেকে ২০</small></h2>
+        <span class="count" id="count-bn"></span>
+      </div>
+      <nav class="grid" id="grid-bn"></nav>
+    </div>
+
     <footer class="foot">
       <p>Your writing is saved on this iPad. Tip: tap <b>Share → Add to Home Screen</b> to use it like an app.</p>
       <p class="views"><img id="views" alt="page views" height="20"></p>
@@ -47,10 +63,10 @@
   <section id="sheet" hidden>
     <header class="toolbar">
       <div class="group">
-        <a class="btn" href="#/" aria-label="All letters" title="All letters">🏠</a>
-        <button class="btn" id="btn-prev" aria-label="Previous letter" title="Previous letter">◀</button>
+        <a class="btn" href="#/" aria-label="All pages" title="All pages">🏠</a>
+        <button class="btn" id="btn-prev" aria-label="Previous page" title="Previous page">◀</button>
         <div class="title" id="sheet-title"></div>
-        <button class="btn" id="btn-next" aria-label="Next letter" title="Next letter">▶</button>
+        <button class="btn" id="btn-next" aria-label="Next page" title="Next page">▶</button>
       </div>
       <div class="group" id="colors"></div>
       <div class="group">
