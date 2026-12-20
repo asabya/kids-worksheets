@@ -2,7 +2,8 @@
 
 ABC and 123 handwriting worksheets for iPad and Apple Pencil: 26 capital letter
 pages (print), 26 small letter pages (joined cursive), 20 English number pages
-(1–20) and 20 Bengali number pages (১–২০), in the style of a printed
+(1–20), 20 Bengali number pages (১–২০) and 50 Bengali alphabet pages
+(বর্ণমালা: 11 স্বরবর্ণ and 39 ব্যঞ্জনবর্ণ), in the style of a printed
 handwriting book. Each letter page has:
 
 - a large model letter with numbered stroke-order dots,
@@ -15,6 +16,16 @@ Each number page has:
 - a large model number with numbered stroke-order dots,
 - its name ("THREE", "তিন") and things to count in ten frames,
 - a grid of boxes: one model, five dotted numbers to trace, and nine blank boxes.
+
+Each Bengali alphabet page has:
+
+- a large red model letter with numbered stroke-order arrows (headline first),
+- a picture word ("আম 🥭", "কলা 🍌", …),
+- a grid of boxes: one model, hollow dotted letters to trace inside, then blank boxes.
+
+The Bengali letter outlines come from Noto Sans Bengali Bold (SIL Open Font
+License, `tools/OFL.txt`); `tools/bangla_glyphs.py` rebuilds `js/bangla-glyphs.js`.
+Words and stroke starts are in `js/bangla.js`.
 
 Kids write directly on the page. With an Apple Pencil:
 

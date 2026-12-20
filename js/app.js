@@ -36,8 +36,11 @@
     lower: { title: 'Cursive Letters', count: 26, label: (i) => LETTERS[i].toLowerCase() },
     en: { title: 'Numbers', count: 20, label: (i) => String(i + 1), accent: '#16a34a', tint: '#ecfdf3', word: (i) => EN_WORDS[i] },
     bn: { title: 'বাংলা সংখ্যা', count: 20, label: (i) => toBn(i + 1), accent: '#db2777', tint: '#fdf2f8', word: (i) => BN_WORDS[i], bengali: true },
+    sw: { title: 'স্বরবর্ণ', count: BANGLA.vowels.length, label: (i) => BANGLA.vowels[i].ch, letters: BANGLA.vowels, accent: '#ea580c', tint: '#fff7ed', bengali: true },
+    bj: { title: 'ব্যঞ্জনবর্ণ', count: BANGLA.consonants.length, label: (i) => BANGLA.consonants[i].ch, letters: BANGLA.consonants, accent: '#0891b2', tint: '#ecfeff', bengali: true },
   };
   const isNumbers = (mode) => mode === 'en' || mode === 'bn';
+  const isAlphabet = (mode) => mode === 'sw' || mode === 'bj';
 
   // Worksheet page in its own units (portrait, roughly the iPad's 3:4 shape).
   const PW = 1000;
@@ -147,26 +150,34 @@
       let dy = b.y - a.y;
       const m = Math.hypot(dx, dy);
       if (m < 0.001) { dx = 0; dy = 1; } else { dx /= m; dy /= m; }
-      const X = p.x + (p.ox + a.x) * p.s;
-      const Y = p.y + a.y * p.s;
-      // Badge sits just before the start point, an arrowhead just after it.
-      const bx = X - dx * 24;
-      const by = Y - dy * 24;
-      el('circle', { cx: X, cy: Y, r: 6, fill: '#16a34a' }, grp);
-      const ang = Math.atan2(dy, dx) * 180 / Math.PI;
-      el('path', {
-        d: 'M-7 -7 L5 0 L-7 7',
-        transform: `translate(${X + dx * 22} ${Y + dy * 22}) rotate(${ang})`,
-        fill: 'none', stroke: '#16a34a', 'stroke-width': 3.5,
-        'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-      }, grp);
-      el('circle', { cx: bx, cy: by, r: 13, fill: '#16a34a' }, grp);
-      const t = el('text', {
-        x: bx, y: by + 6, 'text-anchor': 'middle',
-        'font-size': 17, 'font-weight': 700, fill: '#fff',
-      }, grp);
-      t.textContent = p.n;
+      orderBadge(grp, p.x + (p.ox + a.x) * p.s, p.y + a.y * p.s, dx, dy, p.n);
     }
+  }
+
+  // Start dot at (X, Y), the stroke number just before it and an arrowhead
+  // just after it, pointing along (dx, dy). A dot stroke has no arrow.
+  function orderBadge(grp, X, Y, dx, dy, n, opts) {
+    const o = opts || {};
+    const dist = o.dist || 24;
+    const bx = o.at ? o.at[0] : X - dx * dist;
+    const by = o.at ? o.at[1] : Y - dy * dist;
+    el('circle', { cx: X, cy: Y, r: 6, fill: '#16a34a', stroke: o.ring || 'none', 'stroke-width': 2 }, grp);
+    if (!o.dot) {
+      const ang = Math.atan2(dy, dx) * 180 / Math.PI;
+      const arrow = {
+        d: 'M-7 -7 L5 0 L-7 7',
+        transform: `translate(${X + dx * (dist - 2)} ${Y + dy * (dist - 2)}) rotate(${ang})`,
+        fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      };
+      if (o.ring) el('path', Object.assign({ stroke: o.ring, 'stroke-width': 8 }, arrow), grp);
+      el('path', Object.assign({ stroke: '#16a34a', 'stroke-width': 3.5 }, arrow), grp);
+    }
+    el('circle', { cx: bx, cy: by, r: 13, fill: '#16a34a', stroke: o.ring || 'none', 'stroke-width': 2.5 }, grp);
+    const t = el('text', {
+      x: bx, y: by + 6, 'text-anchor': 'middle',
+      'font-size': 17, 'font-weight': 700, fill: '#fff',
+    }, grp);
+    t.textContent = n;
   }
 
   // Small green dot where each stroke of a dotted letter begins.
@@ -319,11 +330,147 @@
     if (!M.bengali) pn.textContent = num;
   }
 
+  // ---------------------------------------------------------------------------
+  // Bengali alphabet page (বর্ণমালা)
+  // ---------------------------------------------------------------------------
+
+  // Letters are outlines (js/bangla-glyphs.js), like the book: a solid model
+  // letter and hollow dotted letters to trace inside.
+  function outline(parent, ch, x, y, s, attrs) {
+    return el('path', Object.assign({
+      d: BN_OUTLINES[ch].d,
+      transform: `translate(${x} ${y}) scale(${s})`,
+    }, attrs), parent);
+  }
+
+  function dottedOutline(parent, ch, x, y, s) {
+    outline(parent, ch, x, y, s, {
+      fill: 'none', stroke: '#6b7280', 'stroke-width': 2.6 / s,
+      'stroke-dasharray': `0.01 ${6.5 / s}`, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    });
+  }
+
+  // Green dots where each stroke starts.
+  function letterStartDots(parent, strokes, x, y, s) {
+    for (const st of strokes) {
+      el('circle', { cx: x + st[0] * s, cy: y + st[1] * s, r: 4.5, fill: '#22c55e' }, parent);
+    }
+  }
+
+  // Stroke numbers for the model letter. A number goes just before its
+  // stroke's start; when that spot is taken by an earlier number or arrow it
+  // swings round the start point to the nearest free spot.
+  function letterOrder(parent, strokes, x, y, s) {
+    const grp = el('g', { class: 'order' }, parent);
+    const DIST = 26;
+    const marks = strokes.map((st) => {
+      const dot = st.length === 2;
+      let dx = dot ? 1 : st[2] - st[0];
+      let dy = dot ? 0 : st[3] - st[1];
+      const m = Math.hypot(dx, dy) || 1;
+      return { dot, dx: dx / m, dy: dy / m, X: x + st[0] * s, Y: y + st[1] * s };
+    });
+    // Start dots and arrowheads first, then the numbers around them.
+    const taken = []; // [x, y, clearance]
+    for (const k of marks) {
+      taken.push([k.X, k.Y, 20]);
+      if (!k.dot) taken.push([k.X + k.dx * DIST, k.Y + k.dy * DIST, 22]);
+    }
+    const free = (p) => taken.every(([tx, ty, r]) => Math.hypot(p[0] - tx, p[1] - ty) >= r);
+    marks.forEach((k, n) => {
+      const back = Math.atan2(-k.dy, -k.dx);
+      let at = null;
+      for (const r of [DIST, DIST + 10]) {
+        for (const turn of [0, 35, -35, 70, -70, 105, -105]) {
+          const a = back + turn * Math.PI / 180;
+          const p = [k.X + Math.cos(a) * r, k.Y + Math.sin(a) * r];
+          if (free(p)) { at = p; break; }
+        }
+        if (at) break;
+      }
+      at = at || [k.X - k.dx * DIST, k.Y - k.dy * DIST];
+      taken.push([at[0], at[1], 30]);
+      orderBadge(grp, k.X, k.Y, k.dx, k.dy, n + 1, { dot: k.dot, dist: DIST, ring: '#fff', at });
+    });
+  }
+
+
+  function buildAlphabetSheet(svg, mode, i) {
+    const M = MODES[mode];
+    const L = M.letters[i];
+    const G = BN_OUTLINES[L.ch];
+    const bnText = (attrs, text) => {
+      const t = el('text', Object.assign({ 'font-family': BN_FONT }, attrs), svg);
+      t.textContent = text;
+      return t;
+    };
+
+    bnText({ x: 40, y: 40, 'font-size': 26, fill: '#9ca3af', 'font-weight': 700 }, `${M.title} · ${L.ch}`);
+    bnText({ x: 620, y: 40, 'font-size': 26, fill: '#9ca3af', 'font-weight': 700 }, 'নাম');
+    el('line', { x1: 690, x2: 960, y1: 40, y2: 40, stroke: '#d1d5db', 'stroke-width': 2 }, svg);
+
+    // Model letter with stroke order: "how to write the letter".
+    const card = { x: 40, y: 66, w: 480, h: 374 };
+    el('rect', { x: card.x, y: card.y, width: card.w, height: card.h, rx: 30, fill: M.tint, stroke: M.accent, 'stroke-width': 3 }, svg);
+    bnText({ x: card.x + card.w / 2, y: card.y + card.h - 20, 'text-anchor': 'middle', 'font-size': 24, fill: M.accent, 'font-weight': 600 }, 'কেমন করে অক্ষরটি লিখবে');
+    const area = { x: card.x + 50, y: card.y + 40, w: card.w - 100, h: card.h - 110 };
+    const gh = G.bot - G.top;
+    const ms = Math.min(2.4, area.w / G.w, area.h / gh);
+    const mx = area.x + (area.w - G.w * ms) / 2;
+    const my = area.y + (area.h - gh * ms) / 2 - G.top * ms;
+    outline(svg, L.ch, mx, my, ms, { fill: '#e5383b', stroke: '#7f1d1d', 'stroke-width': 1.6 / ms, 'stroke-linejoin': 'round' });
+    letterOrder(svg, L.strokes, mx, my, ms);
+
+    // Picture word.
+    const pic = el('text', { x: 750, y: 190, 'font-size': 170, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, svg);
+    pic.textContent = L.emoji;
+    const fs = Math.min(84, 400 / ([...L.word].length * 0.5));
+    bnText({ x: 750, y: 410, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, fill: '#1f2937' }, L.word);
+
+    // Practice boxes: one model, dotted letters to trace, then blank boxes.
+    const GR = { x: 40, y: 466, w: 920, h: 780, rows: 4 };
+    const rh = GR.h / GR.rows;
+    // Every box on the page leaves the same room above the headline and below
+    // the baseline, just enough for this letter.
+    const bandTop = Math.min(G.top, 0) - 6;
+    const bandBot = Math.max(G.bot, 100) + 6;
+    const s = (rh - 30) / (bandBot - bandTop);
+    const cols = Math.max(3, Math.min(6, Math.floor(GR.w / (G.w * s + 56))));
+    const cw = GR.w / cols;
+    el('rect', { x: GR.x, y: GR.y, width: cw, height: rh, fill: M.tint }, svg);
+    for (let r = 0; r < GR.rows; r++) {
+      const base = GR.y + r * rh + 15 - bandTop * s;
+      for (const gy of [0, 100]) {
+        el('line', {
+          x1: GR.x, x2: GR.x + GR.w, y1: base + gy * s, y2: base + gy * s,
+          stroke: '#7cc0e0', 'stroke-width': 1.6, 'stroke-dasharray': '7 6',
+        }, svg);
+      }
+    }
+    for (let c = 1; c < cols; c++) el('line', { x1: GR.x + c * cw, x2: GR.x + c * cw, y1: GR.y, y2: GR.y + GR.h, stroke: '#4b5563', 'stroke-width': 1.8 }, svg);
+    for (let r = 1; r < GR.rows; r++) el('line', { x1: GR.x, x2: GR.x + GR.w, y1: GR.y + r * rh, y2: GR.y + r * rh, stroke: '#4b5563', 'stroke-width': 1.8 }, svg);
+    el('rect', { x: GR.x, y: GR.y, width: GR.w, height: GR.h, rx: 14, fill: 'none', stroke: M.accent, 'stroke-width': 3 }, svg);
+    const traced = 2 * cols; // model + the rest of row 1, all of row 2, first of row 3
+    for (let k = 0; k <= traced; k++) {
+      const x = GR.x + (k % cols) * cw + (cw - G.w * s) / 2;
+      const y = GR.y + Math.floor(k / cols) * rh + 15 - bandTop * s;
+      if (k === 0) outline(svg, L.ch, x, y, s, { fill: '#e5383b' });
+      else {
+        dottedOutline(svg, L.ch, x, y, s);
+        letterStartDots(svg, L.strokes, x, y, s);
+      }
+    }
+
+    el('circle', { cx: PW / 2, cy: 1290, r: 24, fill: 'none', stroke: '#374151', 'stroke-width': 2.5 }, svg);
+    bnText({ x: PW / 2, y: 1299, 'text-anchor': 'middle', 'font-size': 26, fill: '#374151', 'font-weight': 600 }, toBn(i + 1));
+  }
+
   function buildSheet(svg, mode, i) {
     svg.innerHTML = '';
     svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
     el('rect', { x: 0, y: 0, width: PW, height: PH, fill: '#fff' }, svg);
     if (isNumbers(mode)) { buildNumberSheet(svg, mode, i); return; }
+    if (isAlphabet(mode)) { buildAlphabetSheet(svg, mode, i); return; }
 
     const L = LETTERS[i];
     const ch = mode === 'upper' ? L : L.toLowerCase();
@@ -655,6 +802,15 @@
     return svg;
   }
 
+  function outlineTile(ch) {
+    const G = BN_OUTLINES[ch];
+    const v = Math.max(G.w, G.bot - G.top, 110) + 16;
+    const cy = (G.top + G.bot) / 2;
+    const svg = el('svg', { viewBox: `${(G.w - v) / 2} ${cy - v / 2} ${v} ${v}`, 'aria-hidden': 'true' });
+    outline(svg, ch, 0, 0, 1, { fill: 'currentColor' });
+    return svg;
+  }
+
   function buildHome() {
     const done = doneSet();
     for (const mode of Object.keys(MODES)) {
@@ -666,7 +822,7 @@
         a.className = 'tile';
         a.href = `#/${mode}/${i}`;
         a.setAttribute('aria-label', `${MODES[mode].title}: ${ch}`);
-        a.appendChild(glyphTile(ch, isNumbers(mode)));
+        a.appendChild(isAlphabet(mode) ? outlineTile(ch) : glyphTile(ch, isNumbers(mode)));
         if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', '<span class="badge star">⭐</span>');
         else if (store.get(sheetKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
         grid.appendChild(a);
@@ -724,7 +880,7 @@
   }
 
   function route() {
-    const m = location.hash.match(/^#\/(upper|lower|en|bn)\/(\d+)$/);
+    const m = location.hash.match(/^#\/(upper|lower|en|bn|sw|bj)\/(\d+)$/);
     if (m && +m[2] < MODES[m[1]].count) showSheet(m[1], +m[2]);
     else showHome();
   }
