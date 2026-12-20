@@ -334,20 +334,20 @@
   // Bengali alphabet page (বর্ণমালা)
   // ---------------------------------------------------------------------------
 
-  // Letters are outlines (js/bangla-glyphs.js), like the book: a solid model
-  // letter and hollow dotted letters to trace inside.
-  function outline(parent, ch, x, y, s, attrs) {
-    return el('path', Object.assign({
-      d: BN_OUTLINES[ch].d,
-      transform: `translate(${x} ${y}) scale(${s})`,
-    }, attrs), parent);
-  }
+  // Letters are single lines (js/bangla-glyphs.js), like the book: a red
+  // model letter, then dotted letters to write over.
+  const BN_MODEL = '#e11d48';
+  const BN_DOTTED = { color: '#6b7280', sw: 4.5, dotted: true, dotGap: 8.5 };
 
-  function dottedOutline(parent, ch, x, y, s) {
-    outline(parent, ch, x, y, s, {
-      fill: 'none', stroke: '#6b7280', 'stroke-width': 2.6 / s,
-      'stroke-dasharray': `0.01 ${6.5 / s}`, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-    });
+  function bnLetter(parent, ch, x, y, s, o) {
+    const attrs = {
+      d: BN_STROKES[ch].d,
+      transform: `translate(${x} ${y}) scale(${s})`,
+      fill: 'none', stroke: o.color, 'stroke-width': o.sw / s,
+      'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+    };
+    if (o.dotted) attrs['stroke-dasharray'] = `0.01 ${o.dotGap / s}`;
+    return el('path', attrs, parent);
   }
 
   // Green dots where each stroke starts.
@@ -398,7 +398,7 @@
   function buildAlphabetSheet(svg, mode, i) {
     const M = MODES[mode];
     const L = M.letters[i];
-    const G = BN_OUTLINES[L.ch];
+    const G = BN_STROKES[L.ch];
     const bnText = (attrs, text) => {
       const t = el('text', Object.assign({ 'font-family': BN_FONT }, attrs), svg);
       t.textContent = text;
@@ -418,7 +418,7 @@
     const ms = Math.min(2.4, area.w / G.w, area.h / gh);
     const mx = area.x + (area.w - G.w * ms) / 2;
     const my = area.y + (area.h - gh * ms) / 2 - G.top * ms;
-    outline(svg, L.ch, mx, my, ms, { fill: '#e5383b', stroke: '#7f1d1d', 'stroke-width': 1.6 / ms, 'stroke-linejoin': 'round' });
+    bnLetter(svg, L.ch, mx, my, ms, { color: BN_MODEL, sw: 11 });
     letterOrder(svg, L.strokes, mx, my, ms);
 
     // Picture word.
@@ -440,7 +440,7 @@
     el('rect', { x: GR.x, y: GR.y, width: cw, height: rh, fill: M.tint }, svg);
     for (let r = 0; r < GR.rows; r++) {
       const base = GR.y + r * rh + 15 - bandTop * s;
-      for (const gy of [0, 100]) {
+      for (const gy of [5, 98]) { // headline and baseline
         el('line', {
           x1: GR.x, x2: GR.x + GR.w, y1: base + gy * s, y2: base + gy * s,
           stroke: '#7cc0e0', 'stroke-width': 1.6, 'stroke-dasharray': '7 6',
@@ -454,9 +454,9 @@
     for (let k = 0; k <= traced; k++) {
       const x = GR.x + (k % cols) * cw + (cw - G.w * s) / 2;
       const y = GR.y + Math.floor(k / cols) * rh + 15 - bandTop * s;
-      if (k === 0) outline(svg, L.ch, x, y, s, { fill: '#e5383b' });
+      if (k === 0) bnLetter(svg, L.ch, x, y, s, { color: BN_MODEL, sw: 6 });
       else {
-        dottedOutline(svg, L.ch, x, y, s);
+        bnLetter(svg, L.ch, x, y, s, BN_DOTTED);
         letterStartDots(svg, L.strokes, x, y, s);
       }
     }
@@ -802,12 +802,12 @@
     return svg;
   }
 
-  function outlineTile(ch) {
-    const G = BN_OUTLINES[ch];
+  function bnTile(ch) {
+    const G = BN_STROKES[ch];
     const v = Math.max(G.w, G.bot - G.top, 110) + 16;
     const cy = (G.top + G.bot) / 2;
     const svg = el('svg', { viewBox: `${(G.w - v) / 2} ${cy - v / 2} ${v} ${v}`, 'aria-hidden': 'true' });
-    outline(svg, ch, 0, 0, 1, { fill: 'currentColor' });
+    bnLetter(svg, ch, 0, 0, 1, { color: 'currentColor', sw: 10 });
     return svg;
   }
 
@@ -822,7 +822,7 @@
         a.className = 'tile';
         a.href = `#/${mode}/${i}`;
         a.setAttribute('aria-label', `${MODES[mode].title}: ${ch}`);
-        a.appendChild(isAlphabet(mode) ? outlineTile(ch) : glyphTile(ch, isNumbers(mode)));
+        a.appendChild(isAlphabet(mode) ? bnTile(ch) : glyphTile(ch, isNumbers(mode)));
         if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', '<span class="badge star">⭐</span>');
         else if (store.get(sheetKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
         grid.appendChild(a);
