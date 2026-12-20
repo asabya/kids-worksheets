@@ -28,8 +28,8 @@
   // Worksheet page in its own units (portrait, roughly the iPad's 3:4 shape).
   const PW = 1000;
   const PH = 1333;
-  const ROW_SCALE = 0.72; // glyph units -> page units inside writing rows
-  const ROW_H = 14 + 150 * ROW_SCALE; // 122
+  const ROW_SCALE = 0.8; // glyph units -> page units inside writing rows
+  const ROW_H = 150 * ROW_SCALE; // three equal bands: top, middle, base, descender
   const ROW_GAP = 16;
   const ROW_X = 40;
   const ROW_W = 920;
@@ -163,13 +163,15 @@
   // Worksheet page
   // ---------------------------------------------------------------------------
 
+  // Like the book: an orange box (top line and descender line) split into
+  // three equal bands by two thin blue lines (middle line and baseline).
   function rowBox(svg, y) {
-    const cap = y + 14;
-    el('rect', { x: ROW_X, y, width: ROW_W, height: ROW_H, rx: 3, fill: 'none', stroke: '#ef9a73', 'stroke-width': 2.5 }, svg);
-    el('line', { x1: ROW_X, x2: ROW_X + ROW_W, y1: cap, y2: cap, stroke: '#93c5fd', 'stroke-width': 2 }, svg);
-    el('line', { x1: ROW_X, x2: ROW_X + ROW_W, y1: cap + 50 * ROW_SCALE, y2: cap + 50 * ROW_SCALE, stroke: '#93c5fd', 'stroke-width': 2, 'stroke-dasharray': '10 8' }, svg);
-    el('line', { x1: ROW_X, x2: ROW_X + ROW_W, y1: cap + 100 * ROW_SCALE, y2: cap + 100 * ROW_SCALE, stroke: '#60a5fa', 'stroke-width': 2.5 }, svg);
-    return cap;
+    const band = 50 * ROW_SCALE;
+    for (const k of [1, 2]) {
+      el('line', { x1: ROW_X, x2: ROW_X + ROW_W, y1: y + band * k, y2: y + band * k, stroke: '#7cc0e0', 'stroke-width': 1.6 }, svg);
+    }
+    el('rect', { x: ROW_X, y, width: ROW_W, height: ROW_H, fill: 'none', stroke: '#e8915f', 'stroke-width': 1.8 }, svg);
+    return y;
   }
 
   const DOTTED = { color: '#9ca3af', sw: 4.5, dotted: true, dotGap: 8.5 };

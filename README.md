@@ -5,7 +5,7 @@ ABC handwriting worksheets for iPad and Apple Pencil: 26 capital letter pages
 handwriting book. Each page has:
 
 - a large model letter with numbered stroke-order dots,
-- four-line writing rows (top line, dashed middle line, baseline, descender),
+- book-style writing rows: an orange box split into three equal bands by two blue lines,
 - a dotted row to trace, a row that starts with one dotted letter, and a blank row,
 - a picture word ("apple 🍎", "ball ⚽", …) to trace and write.
 
