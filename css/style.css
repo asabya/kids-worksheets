@@ -61,6 +61,7 @@ button, .btn { font: inherit; }
 }
 .set-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 14px; }
 .set h2 { font-size: 24px; margin: 0; display: flex; align-items: center; gap: 10px; }
+.set h2 small { font-size: 16px; color: var(--muted); font-weight: 600; }
 .count { color: var(--muted); font-weight: 700; font-size: 17px; }
 .chip {
   font-size: 15px; font-weight: 800; color: #fff;

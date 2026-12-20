@@ -22,7 +22,7 @@
   };
   const MODES = {
     upper: { title: 'Capital Letters', short: 'ABC' },
-    lower: { title: 'Small Letters', short: 'abc' },
+    lower: { title: 'Cursive Letters', short: 'abc' },
   };
 
   // Worksheet page in its own units (portrait, roughly the iPad's 3:4 shape).
@@ -77,13 +77,28 @@
   // Text drawn with the stroke font
   // ---------------------------------------------------------------------------
 
-  function textWidth(str) {
+  // Small letters (any all-lowercase text) are written in joined cursive;
+  // capitals use the print letters.
+  const isCursive = (str) => /[a-z]/.test(str) && !/[A-Z]/.test(str);
+
+  // Lays `str` out as strokes: [{ d, ox, n }] plus the total width.
+  function layoutText(str) {
+    if (isCursive(str)) {
+      const c = cursiveLayout(str);
+      return { items: c.items.map((it) => ({ d: it.d, ox: 0, n: it.n })), w: c.w };
+    }
+    const items = [];
     const chars = [...str];
-    return chars.reduce((w, ch, i) => {
+    let cx = 0;
+    chars.forEach((ch, i) => {
       const gl = GLYPHS[ch] || GLYPHS[' '];
-      return w + gl.w + (i < chars.length - 1 ? GLYPH_GAP : 0);
-    }, 0);
+      gl.s.forEach((d, n) => items.push({ d, ox: cx, n: n + 1 }));
+      cx += gl.w + (i < chars.length - 1 ? GLYPH_GAP : 0);
+    });
+    return { items, w: cx };
   }
+
+  const textWidth = (str) => layoutText(str).w;
 
   // Draws `str` with its top line at (x, y). Returns the stroke <path>s.
   function drawText(parent, str, x, y, s, o) {
@@ -97,17 +112,10 @@
     };
     if (o.dotted) attrs['stroke-dasharray'] = `0.01 ${o.dotGap / s}`;
     const grp = el('g', attrs, parent);
-    const paths = [];
-    let cx = 0;
-    for (const ch of str) {
-      const gl = GLYPHS[ch] || GLYPHS[' '];
-      gl.s.forEach((d, n) => {
-        const p = el('path', { d, transform: `translate(${cx} 0)` }, grp);
-        paths.push({ el: p, ox: cx, n: n + 1, x, y, s });
-      });
-      cx += gl.w + GLYPH_GAP;
-    }
-    return paths;
+    return layoutText(str).items.map((it) => {
+      const p = el('path', { d: it.d, transform: `translate(${it.ox} 0)` }, grp);
+      return { el: p, ox: it.ox, n: it.n, x, y, s };
+    });
   }
 
   // Numbered green start badges showing stroke order (needs paths in the DOM).
@@ -165,22 +173,33 @@
   }
 
   const DOTTED = { color: '#9ca3af', sw: 4.5, dotted: true, dotGap: 8.5 };
+  // Cursive strokes are smaller and closer together: denser dots on a faint guide.
+  const DOTTED_CURSIVE = { color: '#8b93a1', sw: 3.6, dotted: true, dotGap: 5.2 };
+  const GUIDE = { color: '#eceff3', sw: 6 };
 
   function traceRow(svg, cap, text, repeat, spacing, dots) {
     const unit = textWidth(text) * ROW_SCALE;
+    const cursive = isCursive(text);
     const avail = ROW_W - 40;
     const count = repeat ? Math.max(1, Math.floor((avail + spacing) / (unit + spacing))) : 1;
     for (let i = 0; i < count; i++) {
-      const paths = drawText(svg, text, ROW_X + 22 + i * (unit + spacing), cap, ROW_SCALE, DOTTED);
+      const x = ROW_X + 22 + i * (unit + spacing);
+      if (cursive) drawText(svg, text, x, cap, ROW_SCALE, GUIDE);
+      const paths = drawText(svg, text, x, cap, ROW_SCALE, cursive ? DOTTED_CURSIVE : DOTTED);
       if (i === 0 && dots) startDots(svg, paths);
     }
   }
 
   function section(svg, y, text, o) {
     // Model text, like "I can snap." at the top of the book page.
-    const ms = o.kind === 'letter' ? 1.1 : MODEL_SCALE;
-    const head = o.kind === 'letter' ? 168 : 135;
-    const paths = drawText(svg, text, o.kind === 'letter' ? 80 : 60, y, ms, { color: '#1f2937', sw: 8 });
+    const letter = o.kind === 'letter';
+    const cursive = isCursive(text);
+    // A cursive letter mostly sits below the middle line, so draw it bigger
+    // and raise it into the empty space above.
+    const ms = letter ? (cursive ? 1.26 : 1.1) : MODEL_SCALE;
+    const head = letter ? 168 : 135;
+    const ty = letter && cursive ? y - 36 : y;
+    const paths = drawText(svg, text, letter ? 80 : 60, ty, ms, { color: '#1f2937', sw: 8 });
     if (o.order) strokeOrder(svg, paths);
     if (o.emoji) {
       const t = el('text', { x: 865, y: y + 62, 'font-size': 104, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, svg);
@@ -505,8 +524,8 @@
   // ---------------------------------------------------------------------------
 
   function glyphTile(ch) {
-    const gl = GLYPHS[ch];
-    const svg = el('svg', { viewBox: `${(gl.w - 140) / 2} -15 140 180`, 'aria-hidden': 'true' });
+    const w = textWidth(ch);
+    const svg = el('svg', { viewBox: `${(w - 140) / 2} -15 140 180`, 'aria-hidden': 'true' });
     drawText(svg, ch, 0, 0, 1, { color: 'currentColor', sw: 10 });
     return svg;
   }

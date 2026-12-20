@@ -1,7 +1,8 @@
 # Trace & Write ✏️
 
-ABC handwriting worksheets for iPad and Apple Pencil: 26 capital and 26 small
-letter pages in the style of a printed handwriting book. Each page has:
+ABC handwriting worksheets for iPad and Apple Pencil: 26 capital letter pages
+(print) and 26 small letter pages (joined cursive), in the style of a printed
+handwriting book. Each page has:
 
 - a large model letter with numbered stroke-order dots,
 - four-line writing rows (top line, dashed middle line, baseline, descender),
@@ -52,7 +53,8 @@ edit `COUNTER` at the top of `js/app.js`.
 | File | What it does |
 | --- | --- |
 | `index.html` | Page shell: home grid and worksheet view |
-| `js/glyphs.js` | Single-stroke letter shapes in writing order |
+| `js/glyphs.js` | Single-stroke print letters in writing order |
+| `js/cursive.js` | Joined cursive small letters and word layout |
 | `js/app.js` | Worksheet layout, Pencil drawing, saving, routing, counter |
 | `css/style.css` | Styles |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
