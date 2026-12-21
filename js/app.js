@@ -33,7 +33,7 @@
 
   const MODES = {
     upper: { title: 'Capital Letters', count: 26, label: (i) => LETTERS[i] },
-    lower: { title: 'Cursive Letters', count: 26, label: (i) => LETTERS[i].toLowerCase() },
+    lower: { title: 'Small Letters', count: 26, label: (i) => LETTERS[i].toLowerCase() },
     en: { title: 'Numbers', count: 20, label: (i) => String(i + 1), accent: '#16a34a', tint: '#ecfdf3', word: (i) => EN_WORDS[i] },
     bn: { title: 'বাংলা সংখ্যা', count: 20, label: (i) => toBn(i + 1), accent: '#db2777', tint: '#fdf2f8', word: (i) => BN_WORDS[i], bengali: true },
     sw: { title: 'স্বরবর্ণ', count: BANGLA.vowels.length, label: (i) => BANGLA.vowels[i].ch, letters: BANGLA.vowels, accent: '#ea580c', tint: '#fff7ed', bengali: true },
@@ -94,18 +94,16 @@
   // Text drawn with the stroke font
   // ---------------------------------------------------------------------------
 
-  // Small letters (any all-lowercase text) are written in joined cursive;
-  // capitals use the print letters.
-  const isCursive = (str) => /[a-z]/.test(str) && !/[A-Z]/.test(str);
+  // Top and bottom of a small letter's ink, in glyph units (see glyphs.js).
+  const smallInk = (ch) => [
+    /[bdfhkl]/.test(ch) ? 0 : ch === 't' ? 18 : /[ij]/.test(ch) ? 28 : 50,
+    /[gjpqy]/.test(ch) ? 150 : 100,
+  ];
   const isDigit = (ch) => /[0-9০-৯]/.test(ch);
   const DIGIT_GAP = 30; // room for the stroke-order badges of the second digit
 
   // Lays `str` out as strokes: [{ d, ox, n }] plus the total width.
   function layoutText(str) {
-    if (isCursive(str)) {
-      const c = cursiveLayout(str);
-      return { items: c.items.map((it) => ({ d: it.d, ox: 0, n: it.n })), w: c.w };
-    }
     const items = [];
     const chars = [...str];
     let cx = 0;
@@ -142,7 +140,11 @@
   // Numbered green start badges showing stroke order (needs paths in the DOM).
   function strokeOrder(parent, paths) {
     const grp = el('g', { class: 'order' }, parent);
-    for (const p of paths) {
+    const starts = paths.map((p) => {
+      const a = p.el.getPointAtLength(0);
+      return [p.x + (p.ox + a.x) * p.s, p.y + a.y * p.s];
+    });
+    paths.forEach((p, i) => {
       const len = p.el.getTotalLength();
       const a = p.el.getPointAtLength(0);
       const b = p.el.getPointAtLength(Math.min(8, len));
@@ -150,8 +152,13 @@
       let dy = b.y - a.y;
       const m = Math.hypot(dx, dy);
       if (m < 0.001) { dx = 0; dy = 1; } else { dx /= m; dy /= m; }
-      orderBadge(grp, p.x + (p.ox + a.x) * p.s, p.y + a.y * p.s, dx, dy, p.n);
-    }
+      const [X, Y] = starts[i];
+      // The badge goes just before the start. If that covers where another
+      // stroke starts (the dot of i and j), it moves to the left or right.
+      const clear = ([x, y]) => starts.every(([sx, sy], j) => j === i || Math.hypot(sx - x, sy - y) > 20);
+      const spots = [[X - dx * 24, Y - dy * 24], [X - dy * 26, Y + dx * 26], [X + dy * 26, Y - dx * 26]];
+      orderBadge(grp, X, Y, dx, dy, p.n, { at: spots.find(clear) || spots[0] });
+    });
   }
 
   // Start dot at (X, Y), the stroke number just before it and an arrowhead
@@ -204,19 +211,14 @@
   }
 
   const DOTTED = { color: '#9ca3af', sw: 4.5, dotted: true, dotGap: 8.5 };
-  // Cursive strokes are smaller and closer together: denser dots on a faint guide.
-  const DOTTED_CURSIVE = { color: '#8b93a1', sw: 3.6, dotted: true, dotGap: 5.2 };
-  const GUIDE = { color: '#eceff3', sw: 6 };
 
   function traceRow(svg, cap, text, repeat, spacing, dots) {
     const unit = textWidth(text) * ROW_SCALE;
-    const cursive = isCursive(text);
     const avail = ROW_W - 40;
     const count = repeat ? Math.max(1, Math.floor((avail + spacing) / (unit + spacing))) : 1;
     for (let i = 0; i < count; i++) {
       const x = ROW_X + 22 + i * (unit + spacing);
-      if (cursive) drawText(svg, text, x, cap, ROW_SCALE, GUIDE);
-      const paths = drawText(svg, text, x, cap, ROW_SCALE, cursive ? DOTTED_CURSIVE : DOTTED);
+      const paths = drawText(svg, text, x, cap, ROW_SCALE, DOTTED);
       if (i === 0 && dots) startDots(svg, paths);
     }
   }
@@ -224,12 +226,16 @@
   function section(svg, y, text, o) {
     // Model text, like "I can snap." at the top of the book page.
     const letter = o.kind === 'letter';
-    const cursive = isCursive(text);
-    // A cursive letter mostly sits below the middle line, so draw it bigger
-    // and raise it into the empty space above.
-    const ms = letter ? (cursive ? 1.26 : 1.1) : MODEL_SCALE;
+    const small = letter && /^[a-z]$/.test(text);
+    const ms = letter ? (small ? 1.25 : 1.1) : MODEL_SCALE;
     const head = letter ? 168 : 135;
-    const ty = letter && cursive ? y - 36 : y;
+    // Small letters differ in height (a, b, g, j), so centre each one's ink
+    // in the space above the first writing row.
+    let ty = y;
+    if (small) {
+      const [top, bottom] = smallInk(text);
+      ty = y + 64 - ((top + bottom) / 2) * ms;
+    }
     const paths = drawText(svg, text, letter ? 80 : 60, ty, ms, { color: '#1f2937', sw: 8 });
     if (o.order) strokeOrder(svg, paths);
     if (o.emoji) {

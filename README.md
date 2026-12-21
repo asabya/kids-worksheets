@@ -1,7 +1,7 @@
 # Trace & Write ✏️
 
 ABC and 123 handwriting worksheets for iPad and Apple Pencil: 26 capital letter
-pages (print), 26 small letter pages (joined cursive), 20 English number pages
+pages, 26 small letter pages, 20 English number pages
 (1–20), 20 Bengali number pages (১–২০) and 50 Bengali alphabet pages
 (বর্ণমালা: 11 স্বরবর্ণ and 39 ব্যঞ্জনবর্ণ), in the style of a printed
 handwriting book. Each letter page has:
@@ -23,6 +23,9 @@ Each Bengali alphabet page has:
 - a picture word ("আম 🥭", "কলা 🍌", …),
 - a grid of boxes: one model, dotted letters to write over, then blank boxes,
 - the picture word to write over, then to write alone.
+
+The small letters are shaped like Quicksand (SIL Open Font License): round
+bowls, narrow arches, a hooked f and t, and g, j, y tails that curl back left.
 
 The Bengali letters and words are single lines: the centre lines of Hind
 Siliguri Light (SIL Open Font License, `tools/OFL.txt`). `tools/bangla_glyphs.py`
@@ -74,7 +77,6 @@ edit `COUNTER` at the top of `js/app.js`.
 | --- | --- |
 | `index.html` | Page shell: home grid and worksheet view |
 | `js/glyphs.js` | Single-stroke print letters in writing order |
-| `js/cursive.js` | Joined cursive small letters and word layout |
 | `js/app.js` | Worksheet layout, Pencil drawing, saving, routing, counter |
 | `css/style.css` | Styles |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
