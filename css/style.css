@@ -1,17 +1,40 @@
+/* Trace & Write looks like the child's own exercise book: a brown paper
+   cover outside, white ruled pages inside, gold star stickers for pages
+   that are done. Andika (SIL Open Font License, fonts/OFL.txt) was made for
+   children learning to read: its a and g are the ones they learn to write. */
+
+@font-face {
+  font-family: "Andika";
+  src: url(../fonts/andika-400.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Andika";
+  src: url(../fonts/andika-700.woff2) format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
-  --bg: #fff7e8;
-  --ink: #1f2937;
-  --muted: #6b7280;
-  --card: #ffffff;
+  --kraft: #d4b087;
+  --kraft-edge: rgba(74, 54, 29, .42);
+  --kraft-ink: #4a361d;
+  --paper: #ffffff;
+  --graphite: #2a2b30;
+  --soft: #5b5e66;
+  --rule: #7cc0e0;
+  --margin: #e2574c;
+  --gold: #f6b400;
+  --ink: var(--graphite);
+  --muted: var(--soft);
   --upper: #6366f1;
   --lower: #f97316;
   --en: #16a34a;
   --bn: #db2777;
   --sw: #ea580c;
   --bj: #0891b2;
-  --ok: #16a34a;
-  --radius: 18px;
-  font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, sans-serif;
+  font-family: "Andika", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
   color: var(--ink);
 }
 
@@ -19,7 +42,10 @@
 
 html, body {
   margin: 0;
-  background: var(--bg);
+  /* Brown paper: a few short fibres over the kraft colour. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .22' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .19 0 0 0 0 .06 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E"),
+    var(--kraft);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -37,39 +63,179 @@ body.on-sheet {
 
 button, .btn { font: inherit; }
 
+:focus-visible { outline: 3px solid var(--graphite); outline-offset: 3px; }
+
+.sr {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[lang="bn"] { font-family: "Kohinoor Bangla", "Bangla Sangam MN", "Noto Sans Bengali", sans-serif; }
+
+/* A gold star sticker (the svg comes from app.js). */
+.sticker {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+  fill: var(--gold);
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  filter: drop-shadow(0 1px .6px rgba(110, 70, 0, .5));
+}
+
 /* ---------------- Home ---------------- */
 
 #home {
-  max-width: 980px;
+  max-width: 940px;
   margin: 0 auto;
-  padding: max(28px, env(safe-area-inset-top)) 22px 40px;
+  padding: max(26px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left));
 }
 
-.hero { text-align: center; margin: 8px 0 26px; }
-.hero h1 {
-  font-size: clamp(40px, 7vw, 64px);
-  margin: 0;
-  letter-spacing: -0.02em;
-  font-weight: 800;
+/* The name label stuck on the cover. */
+.label {
+  max-width: 640px;
+  margin: 4px auto 30px;
+  padding: 18px 26px 16px;
+  background: var(--paper);
+  border: 7px double var(--margin);
+  border-radius: 22px;
+  box-shadow: 0 3px 0 var(--kraft-edge);
+  transform: rotate(-.8deg);
+  text-align: center;
 }
-.hero h1 span { color: var(--lower); }
-.hero h1 .pencil { display: inline-block; transform: rotate(-8deg); }
-.hero p { color: var(--muted); font-size: 19px; margin: 8px auto 0; max-width: 34em; }
+.label h1 { margin: 0; line-height: 0; }
+#title-ink { display: block; width: 100%; height: auto; }
+.label p { margin: 10px 0 0; font-size: 18px; line-height: 1.35; color: var(--soft); text-wrap: balance; }
+.label .stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-weight: 700;
+  color: var(--graphite);
+}
 
+#title-ink.writing path {
+  stroke-dasharray: 1 1;
+  animation: write .5s linear both;
+}
+@keyframes write {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+
+/* The shelf: one exercise book for each set. */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px 14px;
+  margin: 0 0 34px;
+}
+.book {
+  position: relative;
+  aspect-ratio: 5 / 6;
+  display: grid;
+  place-items: center;
+  padding: 14% 9% 14% 20%;
+  border: 0;
+  border-radius: 3px 12px 12px 3px;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, .22) 0 12px, rgba(255, 255, 255, .2) 12px 14px, transparent 14px),
+    var(--accent);
+  box-shadow: 0 4px 0 var(--kraft-edge);
+  color: var(--graphite);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+/* Sideways the books lie wider, so the sets start on the first screen. */
+@media (min-width: 900px) { .book { aspect-ratio: 4 / 3; padding: 8% 8% 8% 16%; } }
+.book::before {
+  content: "";
+  position: absolute;
+  left: 5px; top: 10px; bottom: 10px;
+  border-left: 2px dashed rgba(255, 255, 255, .55);
+}
+.book:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--kraft-edge); }
+.book-label {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px 7px;
+  background: var(--paper);
+  border: 4px double var(--accent);
+  border-radius: 9px;
+}
+.book-chip { font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--accent); }
+.book-title { font-size: 15px; font-weight: 700; line-height: 1.15; text-align: center; }
+.book-count { display: flex; align-items: center; gap: 3px; font-size: 13px; color: var(--soft); }
+.book-count .sticker { width: 16px; height: 16px; }
+
+/* Each set is a ruled page with a red margin. */
 .set {
-  background: var(--card);
-  border-radius: 26px;
-  padding: 18px 18px 20px;
-  margin-bottom: 22px;
-  box-shadow: 0 1px 0 #f2e6cf, 0 10px 30px -18px #b9893c66;
+  position: relative;
+  padding: 20px 20px 26px 64px;
+  margin-bottom: 30px;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow:
+    0 2px 0 var(--kraft-edge),
+    6px 8px 0 -2px #f6efe1,
+    6px 8px 0 0 var(--kraft-edge);
+  scroll-margin-top: max(16px, env(safe-area-inset-top));
 }
-.set-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 14px; }
-.set h2 { font-size: 24px; margin: 0; display: flex; align-items: center; gap: 10px; }
-.set h2 small { font-size: 16px; color: var(--muted); font-weight: 600; }
-.count { color: var(--muted); font-weight: 700; font-size: 17px; }
+.set::before {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0; left: 40px;
+  width: 2px;
+  background: var(--margin);
+  box-shadow: 5px 0 0 var(--margin);
+  opacity: .5;
+}
+.set-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+.set h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.2;
+}
+.set h2 small { font-size: 16px; font-weight: 400; color: var(--soft); }
+.count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--soft);
+}
+.count .sticker { width: 22px; height: 22px; }
 .chip {
-  font-size: 15px; font-weight: 800; color: #fff;
-  padding: 4px 10px; border-radius: 999px;
+  align-self: center;
+  padding: 3px 9px 4px;
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
 }
 .chip-upper { background: var(--upper); }
 .chip-lower { background: var(--lower); }
@@ -77,24 +243,34 @@ button, .btn { font: inherit; }
 .chip-bn { background: var(--bn); }
 .chip-sw { background: var(--sw); }
 .chip-bj { background: var(--bj); }
-[lang="bn"] { font-family: "Kohinoor Bangla", "Bangla Sangam MN", "Noto Sans Bengali", sans-serif; }
+.chip-extra { background: var(--accent); padding: 2px 7px 3px; }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   gap: 12px;
 }
 
 .tile {
   position: relative;
   aspect-ratio: 1;
-  border-radius: var(--radius);
   display: grid;
   place-items: center;
+  border: 2px solid #e6dcca;
+  border-radius: 12px;
+  background: var(--paper);
   text-decoration: none;
-  border: 3px solid #f1e6d2;
-  background: #fffdf8;
   transition: transform .12s ease, border-color .12s ease;
+}
+/* Letters sit on the worksheet's four lines (they match the svg's 0, 50,
+   100 and 150 glyph lines). */
+.tile.ruled {
+  background:
+    linear-gradient(#efae88, #efae88) 0 20% / 100% 2px no-repeat,
+    linear-gradient(#a9d6ec, #a9d6ec) 0 40% / 100% 2px no-repeat,
+    linear-gradient(#a9d6ec, #a9d6ec) 0 60% / 100% 2px no-repeat,
+    linear-gradient(#efae88, #efae88) 0 80% / 100% 2px no-repeat,
+    var(--paper);
 }
 #grid-upper .tile { color: var(--upper); }
 #grid-lower .tile { color: var(--lower); }
@@ -102,15 +278,16 @@ button, .btn { font: inherit; }
 #grid-bn .tile { color: var(--bn); }
 #grid-sw .tile { color: var(--sw); }
 #grid-bj .tile { color: var(--bj); }
-.chip-extra { background: var(--accent); }
 .grid-extra .tile { color: var(--accent); }
 .tile-emoji { font-size: 46px; line-height: 1; }
 .tile svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
 .tile:active { transform: scale(.94); }
 @media (hover: hover) { .tile:hover { border-color: currentColor; } }
 .badge { position: absolute; top: 4px; right: 6px; font-size: 18px; }
+.badge.star { top: -11px; right: -11px; width: 36px; height: 36px; transform: rotate(14deg); }
+.tile .badge.star svg { position: static; inset: auto; width: 100%; height: 100%; }
 
-.foot { text-align: center; color: var(--muted); font-size: 15px; margin-top: 26px; }
+.foot { text-align: center; color: var(--kraft-ink); font-size: 15px; margin-top: 30px; }
 .views { min-height: 20px; opacity: 0; transition: opacity .3s; }
 .views.ready { opacity: 1; }
 
@@ -129,63 +306,119 @@ button, .btn { font: inherit; }
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  gap: 8px 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
 }
 
 .group {
   display: flex;
   align-items: center;
-  gap: 6px;
-  background: #fff;
-  border-radius: 999px;
-  padding: 5px;
-  box-shadow: 0 6px 20px -12px #8a6a3399;
+  gap: 3px;
+  padding: 4px;
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--kraft-edge);
 }
 
 .btn {
-  width: 46px; height: 46px;
-  border-radius: 999px;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
   border: 0;
+  border-radius: 10px;
   background: transparent;
   font-size: 22px;
-  display: grid; place-items: center;
-  cursor: pointer;
-  text-decoration: none;
   color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
   touch-action: manipulation;
 }
 .btn:active { transform: scale(.9); }
-.btn.on { background: #fde68a; }
+.btn.on { background: #ffe68f; box-shadow: inset 0 0 0 2px var(--gold); }
 .btn:disabled { opacity: .35; }
 .btn.done { filter: grayscale(1); opacity: .55; }
-.btn.done.on { filter: none; opacity: 1; background: #fde68a; }
+.btn.done.on { filter: none; opacity: 1; }
 
 .title {
   min-width: 44px;
-  text-align: center;
-  font-size: 28px;
-  font-weight: 800;
+  max-width: 250px;
   padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
 }
 
+/* Pencils (writing pages) and crayons (coloring pages) stand in their
+   strip; the one in use is pulled up. */
+#colors {
+  align-self: stretch;
+  align-items: flex-end;
+  gap: 0;
+  padding: 0 6px;
+  overflow: hidden;
+}
 .swatch {
-  width: 38px; height: 38px;
-  border-radius: 999px;
-  border: 4px solid #fff;
-  background: var(--c);
-  box-shadow: 0 0 0 2px #e5e7eb;
+  --y: 15px;
+  --turn: rotate(0deg);
+  width: 32px;
+  height: 52px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
   touch-action: manipulation;
 }
-.swatch.on { box-shadow: 0 0 0 3px var(--c); transform: scale(1.08); }
-.title { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swatch.on { --y: 1px; }
+.stick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 20px;
+  transform: var(--turn) translateY(var(--y));
+  transition: transform .16s ease-out;
+}
+.stick i { display: block; width: 100%; }
+.stick .tip { height: 15px; }
+.stick .body {
+  height: 34px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, .38) 0 30%, transparent 30% 68%, rgba(0, 0, 0, .18) 68%),
+    var(--c);
+}
+.pencil .tip {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: linear-gradient(var(--c) 0 38%, #ecc890 38%);
+}
+.crayon .stick { width: 24px; }
+.crayon .tip {
+  height: 13px;
+  clip-path: polygon(32% 0, 68% 0, 100% 100%, 0 100%);
+  background: var(--c);
+}
+.crayon .body {
+  border-radius: 2px 2px 0 0;
+  background:
+    linear-gradient(transparent 0 6px, rgba(0, 0, 0, .24) 6px 8px, transparent 8px 12px, rgba(0, 0, 0, .24) 12px 14px, transparent 14px),
+    linear-gradient(90deg, rgba(255, 255, 255, .38) 0 30%, transparent 30% 68%, rgba(0, 0, 0, .18) 68%),
+    var(--c);
+}
+.crayons .swatch { width: 36px; }
+
+.size-dot {
+  width: var(--d, 15px); height: var(--d, 15px);
+  border-radius: 999px;
+  background: var(--c, var(--ink));
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #d1d5db;
+}
 
 /* Coloring pages, laid out for an iPad (820 x 1180). Upright: the buttons
    on one row and the crayons on their own row under them. Sideways: the
-   crayons stand in a column beside the page. */
-.crayons { gap: 5px; flex-wrap: wrap; justify-content: center; border-radius: 30px; }
-.crayons .swatch { width: 40px; height: 40px; border-width: 3px; }
+   crayons lie in a column beside the page, pointing at it. */
 body.coloring .toolbar::after { content: ""; flex-basis: 100%; order: 2; }
 body.coloring #colors { order: 3; margin: 0 auto; }
 @media (orientation: landscape) and (min-height: 600px) {
@@ -196,19 +429,18 @@ body.coloring #colors { order: 3; margin: 0 auto; }
     top: 50%;
     transform: translateY(-50%);
     flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding: 7px;
+    padding: 6px 0;
     z-index: 2;
   }
-  body.coloring .crayons .swatch { width: 42px; height: 42px; }
-  body.coloring #stage { padding-left: 76px; padding-right: 76px; }
-}
-.size-dot {
-  width: var(--d, 15px); height: var(--d, 15px);
-  border-radius: 999px;
-  background: var(--c, var(--ink));
-  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #d1d5db;
+  body.coloring .crayons .swatch {
+    --turn: rotate(90deg);
+    width: 60px;
+    height: 40px;
+    align-items: center;
+  }
+  body.coloring .crayons .swatch { --y: 20px; }
+  body.coloring .crayons .swatch.on { --y: 4px; }
+  body.coloring #stage { padding-left: 80px; padding-right: 80px; }
 }
 
 #stage {
@@ -219,11 +451,15 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* The page lies on another page, on the brown cover. */
 #paper {
   position: relative;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 2px 0 #eadcc2, 0 20px 40px -22px #7c5a2a88;
+  background: var(--paper);
+  border-radius: 4px;
+  box-shadow:
+    0 2px 0 var(--kraft-edge),
+    6px 8px 0 -2px #f6efe1,
+    6px 8px 0 0 var(--kraft-edge);
   overflow: hidden;
 }
 #page, #ink {
@@ -247,12 +483,12 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   left: 50%;
   bottom: max(24px, env(safe-area-inset-bottom));
   transform: translate(-50%, 30px);
-  background: var(--ink);
-  color: #fff;
   padding: 12px 20px;
-  border-radius: 999px;
-  font-weight: 700;
+  border-radius: 14px;
+  background: var(--graphite);
+  color: #fff;
   font-size: 18px;
+  font-weight: 700;
   opacity: 0;
   pointer-events: none;
   transition: opacity .2s, transform .2s;
@@ -271,17 +507,24 @@ body.coloring #colors { order: 3; margin: 0 auto; }
 
 @media (prefers-reduced-motion: reduce) {
   #confetti span { display: none; }
+  .stick, .book, .tile { transition: none; }
 }
 
-/* Small screens: keep the toolbar compact */
+/* Small screens: the shelf in three rows, a compact toolbar. */
 @media (max-width: 620px) {
+  .shelf { grid-template-columns: repeat(3, 1fr); }
+  .set { padding-left: 44px; }
+  .set::before { left: 24px; }
   .btn { width: 40px; height: 40px; font-size: 19px; }
-  .swatch { width: 32px; height: 32px; }
-  .crayons .swatch { width: 28px; height: 28px; }
+  .swatch { width: 26px; height: 48px; }
+  .crayons .swatch { width: 28px; }
+  .stick { width: 16px; }
+  .crayon .stick { width: 20px; }
 }
 
 /* Printing a sheet prints just the paper (with any writing on it). */
 @media print {
+  html, body { background: #fff; }
   body.on-sheet { position: static; }
   .toolbar, #toast, #confetti { display: none !important; }
   #sheet { position: static; }

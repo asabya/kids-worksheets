@@ -68,6 +68,17 @@ Kids write directly on the page. With an Apple Pencil:
 
 Writing is saved per page in the browser (localStorage) on that iPad.
 
+## The look
+
+The app looks like the child's own exercise book. The home page is a brown
+paper cover with a name label, where the title writes itself on the
+worksheet's four lines. Below it is a shelf of exercise books, one for each
+set (tap one to turn to it), and then each set as a ruled page with a red
+margin. Pages that are done get a gold star sticker. On a worksheet, the pencil
+colours stand in a strip and the one in use is pulled up. On coloring pages
+they are crayons. The text is set in Andika (SIL Open Font License,
+`fonts/OFL.txt`), a font made for children learning to read.
+
 ## Run locally
 
 Plain static files with no build step:
@@ -109,7 +120,8 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/matching.js` | Matching pages, built anew each time, and the line checker |
 | `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |
 | `js/coloring.js` | Coloring pictures (the crayon itself is in `js/app.js`) |
-| `css/style.css` | Styles |
+| `css/style.css` | Styles: the exercise-book look, toolbar, pencils and crayons |
+| `fonts/` | Andika, regular and bold (Latin subset), and its licence |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
 
 To change the picture words, edit `WORDS` in `js/app.js`.
