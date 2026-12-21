@@ -32,6 +32,21 @@ Siliguri Light (SIL Open Font License, `tools/OFL.txt`). `tools/bangla_glyphs.py
 rebuilds `js/bangla-glyphs.js`. The rishi picture for ঋষি is `img/rishi.svg`.
 Words and stroke starts are in `js/bangla.js`.
 
+There are also three more sets:
+
+- **Tracing Lines** (12 pages): standing, sleeping and slanting lines,
+  zigzags, waves, rainbow and cup curves, castles, circles, loops, spirals and
+  a mixed page. Each row takes a picture somewhere (🐝 → 🌸).
+- **Matching** (9 kinds): capital ↔ small letter, number ↔ that many things,
+  picture ↔ first letter, picture ↔ word, same picture, shadows, who eats
+  what, Bengali number ↔ count and Bengali letter ↔ picture. Every page is
+  new each time it opens, and 🎲 makes another. A correct line gets a green ✓;
+  matching them all sets off the confetti.
+- **Draw Step by Step** (13 drawings): numbered steps with the new lines in
+  colour, a dotted picture to trace and a box to draw in. The special drawing
+  is Daisy the Piglet, an original character. 🎲 *Surprise me* picks a random
+  drawing each time.
+
 Kids write directly on the page. With an Apple Pencil:
 
 - pressure changes the line thickness,
@@ -78,7 +93,18 @@ edit `COUNTER` at the top of `js/app.js`.
 | `index.html` | Page shell: home grid and worksheet view |
 | `js/glyphs.js` | Single-stroke print letters in writing order |
 | `js/app.js` | Worksheet layout, Pencil drawing, saving, routing, counter |
+| `js/lines.js` | Tracing Lines pages |
+| `js/matching.js` | Matching pages, built anew each time, and the line checker |
+| `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |
 | `css/style.css` | Styles |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
 
 To change the picture words, edit `WORDS` in `js/app.js`.
+
+### Adding a set
+
+A set lives in its own file, loaded in `index.html` before `js/app.js`, and
+pushes itself onto `window.EXTRA_SETS`. The comment above `EXTRAS` in
+`js/app.js` describes the fields, and `api` (just above `buildSheet`) lists the
+drawing helpers a set can use. A set with `fresh` builds a new page every time
+it opens and does not save writing on it.
