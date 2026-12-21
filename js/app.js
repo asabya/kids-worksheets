@@ -42,7 +42,7 @@
   // Extra sets (js/lines.js, js/matching.js, js/drawing.js) push themselves
   // onto window.EXTRA_SETS before this file runs. Each one is
   //   { id, title, chip, accent, count, label(i), tile(i), build(svg, i, api),
-  //     fresh?, onInk?(strokes, svg, api) }
+  //     fresh?, onInk?(strokes, svg, api), coloring? }
   // id: lowercase letters only, used in the URL (#/<id>/<i>).
   // tile(i): an Element (an <svg> is sized to fit) or a short string (emoji).
   // build: draws page i into the page <svg> (PW x PH units) with `api` below.
@@ -50,6 +50,9 @@
   //   and 🎲 in the toolbar makes another one. true, or fresh(i) per page.
   // onInk: called after every stroke, undo, clear and page build, so a page
   //   can react to what was drawn (e.g. tick a matched pair).
+  // coloring: the Pencil is a crayon. The page draws only outlines (no white
+  //   background) and sits on top of the ink, every stroke stays inside the
+  //   area it starts in, and the toolbar has crayons, sizes and a 🪣 fill.
   const EXTRAS = window.EXTRA_SETS || [];
   for (const x of EXTRAS) MODES[x.id] = Object.assign({ extra: true }, x);
 
@@ -71,6 +74,11 @@
   const MODEL_SCALE = 0.8;
 
   const INK_COLORS = ['#1f2937', '#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c'];
+  // Crayons for coloring pages: red, orange, yellow, light green, green, sky,
+  // blue, purple, pink, brown, peach and black.
+  const CRAYONS = ['#ef4444', '#f97316', '#facc15', '#84cc16', '#16a34a', '#38bdf8',
+    '#2563eb', '#8b5cf6', '#f472b6', '#92400e', '#f8c4a0', '#1f2937'];
+  const CRAYON_SIZES = [9, 18, 34]; // page units at medium pressure
 
   const NS = 'http://www.w3.org/2000/svg';
   const $ = (s) => document.querySelector(s);
@@ -564,7 +572,8 @@
   function buildSheet(svg, mode, i) {
     svg.innerHTML = '';
     svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
-    el('rect', { x: 0, y: 0, width: PW, height: PH, fill: '#fff' }, svg);
+    // A coloring page lies over the ink, so it must be see-through.
+    if (!MODES[mode].coloring) el('rect', { x: 0, y: 0, width: PW, height: PH, fill: '#fff' }, svg);
     if (MODES[mode].build) { MODES[mode].build(svg, i, api); return; }
     if (isNumbers(mode)) { buildNumberSheet(svg, mode, i); return; }
     if (isAlphabet(mode)) { buildAlphabetSheet(svg, mode, i); return; }
@@ -596,6 +605,7 @@
     mode: null, index: 0,
     strokes: [], history: [],
     color: INK_COLORS[0], tool: 'pen', width: 6,
+    crayon: CRAYONS[0], size: Math.min(2, Math.max(0, store.get('crayonSize', 1) | 0)),
   };
   let k = 1; // canvas pixels per page unit
   let penSeen = store.get('penSeen', false);
@@ -605,62 +615,265 @@
   const canvas = $('#ink');
   const ctx = canvas.getContext('2d');
   const paper = $('#paper');
+  // Coloring strokes are drawn here first, then cut to their area's mask.
+  const scratch = document.createElement('canvas');
+  const sctx = scratch.getContext('2d');
+  let g = ctx; // where the stroke drawing functions draw
 
   const allowFinger = () => (fingerDraws == null ? !penSeen : fingerDraws);
+  const isColoring = () => !!(ink.mode && MODES[ink.mode].coloring);
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const widthAt = (s, p) => s.w * (0.45 + 1.1 * p) * k;
 
-  function setStyle(s) {
-    ctx.strokeStyle = s.c;
-    ctx.fillStyle = s.c;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+  // ---------------------------------------------------------------------------
+  // Areas of a coloring page. The page's lines are drawn into an offscreen
+  // canvas (1 pixel per page unit) and every enclosed area gets a number. A
+  // stroke belongs to the area it starts in and is only painted there. The
+  // mask of an area reaches a few pixels under its outline so no white
+  // shows between the colour and the line.
+  // ---------------------------------------------------------------------------
+
+  const AREA = { MIN: 40, NEAR: 12, UNDER: 3 }; // smallest area, search radius, px under the line
+  const areas = { job: 0, ready: false, lab: null, size: null, box: null, masks: new Map() };
+
+  function mapAreas(svg) {
+    const job = ++areas.job;
+    areas.ready = false;
+    areas.lab = null;
+    areas.masks = new Map();
+    const copy = svg.cloneNode(true);
+    copy.setAttribute('width', PW);
+    copy.setAttribute('height', PH);
+    const img = new Image();
+    img.onload = () => {
+      if (job !== areas.job) return;
+      try { label(img); } catch (_) { areas.lab = null; } // no map: strokes are not cut
+      areas.ready = true;
+      redraw();
+    };
+    img.onerror = () => { if (job === areas.job) { areas.ready = true; redraw(); } };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
   }
 
-  function drawDot(s) {
+  function label(img) {
+    const c = document.createElement('canvas');
+    c.width = PW;
+    c.height = PH;
+    const cc = c.getContext('2d', { willReadFrequently: true });
+    cc.drawImage(img, 0, 0, PW, PH);
+    const px = cc.getImageData(0, 0, PW, PH).data;
+    const N = PW * PH;
+    const lab = new Int32Array(N); // 0: line, -1: not yet labelled, n: area n
+    for (let i = 0; i < N; i++) lab[i] = px[i * 4 + 3] > 90 ? 0 : -1;
+    const size = [0];
+    const box = [null];
+    const stack = new Int32Array(N);
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      if (lab[i] !== -1) continue;
+      n++;
+      let sp = 0;
+      let cnt = 0;
+      let x0 = PW, y0 = PH, x1 = 0, y1 = 0;
+      lab[i] = n;
+      stack[sp++] = i;
+      while (sp) {
+        const p = stack[--sp];
+        const x = p % PW;
+        const y = (p - x) / PW;
+        cnt++;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (x > 0 && lab[p - 1] === -1) { lab[p - 1] = n; stack[sp++] = p - 1; }
+        if (x < PW - 1 && lab[p + 1] === -1) { lab[p + 1] = n; stack[sp++] = p + 1; }
+        if (y > 0 && lab[p - PW] === -1) { lab[p - PW] = n; stack[sp++] = p - PW; }
+        if (y < PH - 1 && lab[p + PW] === -1) { lab[p + PW] = n; stack[sp++] = p + PW; }
+      }
+      size.push(cnt);
+      box.push([x0, y0, x1 + 1, y1 + 1]);
+    }
+    areas.lab = lab;
+    areas.size = size;
+    areas.box = box;
+  }
+
+  const realArea = (n) => n > 0 && areas.size[n] >= AREA.MIN;
+
+  // The area at a page point; on a line, the nearest area around it.
+  function areaAt(pt) {
+    if (!areas.lab) return 0;
+    const X = Math.round(pt[0]);
+    const Y = Math.round(pt[1]);
+    let best = 0;
+    let bestD = Infinity;
+    for (let dy = -AREA.NEAR; dy <= AREA.NEAR; dy++) {
+      for (let dx = -AREA.NEAR; dx <= AREA.NEAR; dx++) {
+        const x = X + dx;
+        const y = Y + dy;
+        const d = dx * dx + dy * dy;
+        if (d >= bestD || x < 0 || y < 0 || x >= PW || y >= PH) continue;
+        const n = areas.lab[y * PW + x];
+        if (realArea(n)) { best = n; bestD = d; }
+      }
+    }
+    return best;
+  }
+
+  // A stroke's area, worked out once per area map (0: not cut).
+  function areaOf(s) {
+    if (!isColoring() || !areas.lab) return 0;
+    if (s._map !== areas.lab) { s._map = areas.lab; s._area = areaAt(s.pts[0]); }
+    return s._area;
+  }
+
+  // An area's mask: a canvas over its box, opaque inside the area and a few
+  // pixels into the lines around it.
+  function maskOf(n) {
+    if (areas.masks.has(n)) return areas.masks.get(n);
+    const U = AREA.UNDER;
+    const b = areas.box[n];
+    const x0 = Math.max(0, b[0] - U), y0 = Math.max(0, b[1] - U);
+    const w = Math.min(PW, b[2] + U) - x0, h = Math.min(PH, b[3] + U) - y0;
+    const lab = areas.lab;
+    let m = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) if (lab[(y0 + y) * PW + x0 + x] === n) m[y * w + x] = 1;
+    }
+    for (let r = 0; r < U; r++) {
+      const next = m.slice();
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (m[i] || realArea(lab[(y0 + y) * PW + x0 + x])) continue;
+          if ((x > 0 && m[i - 1]) || (x < w - 1 && m[i + 1]) || (y > 0 && m[i - w]) || (y < h - 1 && m[i + w])) next[i] = 1;
+        }
+      }
+      m = next;
+    }
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const cc = c.getContext('2d');
+    const img = cc.createImageData(w, h);
+    for (let i = 0; i < m.length; i++) if (m[i]) img.data[i * 4 + 3] = 255;
+    cc.putImageData(img, 0, 0);
+    const mask = { c, x: x0, y: y0, w, h };
+    areas.masks.set(n, mask);
+    return mask;
+  }
+
+  // Runs paint() for stroke s. On a coloring page it paints into the scratch
+  // canvas inside `box` (page units), cuts that to the stroke's area and
+  // copies it onto the ink.
+  function paintStroke(s, box, paint) {
+    const n = areaOf(s);
+    if (!n) { paint(); return; }
+    const m = maskOf(n);
+    const x0 = Math.max(box[0], m.x), y0 = Math.max(box[1], m.y);
+    const x1 = Math.min(box[2], m.x + m.w), y1 = Math.min(box[3], m.y + m.h);
+    if (x1 <= x0 || y1 <= y0) return;
+    const bx = Math.max(0, Math.floor(x0 * k) - 1), by = Math.max(0, Math.floor(y0 * k) - 1);
+    const bw = Math.min(canvas.width, Math.ceil(x1 * k) + 1) - bx;
+    const bh = Math.min(canvas.height, Math.ceil(y1 * k) + 1) - by;
+    if (bw <= 0 || bh <= 0) return;
+    sctx.save();
+    sctx.beginPath();
+    sctx.rect(bx, by, bw, bh);
+    sctx.clip();
+    sctx.clearRect(bx, by, bw, bh);
+    g = sctx;
+    try { paint(); } finally { g = ctx; }
+    sctx.globalCompositeOperation = 'destination-in';
+    sctx.drawImage(m.c, m.x * k, m.y * k, m.w * k, m.h * k);
+    sctx.restore();
+    ctx.drawImage(scratch, bx, by, bw, bh, bx, by, bw, bh);
+  }
+
+  // Box around some points, wide enough for the stroke's thickest line.
+  function boxOf(s, pts) {
+    const r = s.w * 0.8 + 2;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts) {
+      if (p[0] < x0) x0 = p[0];
+      if (p[0] > x1) x1 = p[0];
+      if (p[1] < y0) y0 = p[1];
+      if (p[1] > y1) y1 = p[1];
+    }
+    return [x0 - r, y0 - r, x1 + r, y1 + r];
+  }
+  const WHOLE = [0, 0, PW, PH];
+
+  function setStyle(s) {
+    g.strokeStyle = s.c;
+    g.fillStyle = s.c;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+  }
+
+  function rawDot(s) {
     const p = s.pts[0];
     setStyle(s);
-    ctx.beginPath();
-    ctx.arc(p[0] * k, p[1] * k, widthAt(s, p[2]) / 2, 0, Math.PI * 2);
-    ctx.fill();
+    g.beginPath();
+    g.arc(p[0] * k, p[1] * k, widthAt(s, p[2]) / 2, 0, Math.PI * 2);
+    g.fill();
   }
 
   // Smooth curve through midpoints; draws the piece that ends near point i.
-  function drawPiece(s, i) {
+  function pieceEnds(s, i) {
     const P = s.pts;
-    const a = i === 1 ? P[0] : mid(P[i - 2], P[i - 1]);
-    const c = P[i - 1];
-    const b = mid(P[i - 1], P[i]);
+    return [i === 1 ? P[0] : mid(P[i - 2], P[i - 1]), P[i - 1], mid(P[i - 1], P[i])];
+  }
+  function rawPiece(s, i) {
+    const [a, c, b] = pieceEnds(s, i);
     setStyle(s);
-    ctx.lineWidth = widthAt(s, c[2]);
-    ctx.beginPath();
-    ctx.moveTo(a[0] * k, a[1] * k);
-    ctx.quadraticCurveTo(c[0] * k, c[1] * k, b[0] * k, b[1] * k);
-    ctx.stroke();
+    g.lineWidth = widthAt(s, c[2]);
+    g.beginPath();
+    g.moveTo(a[0] * k, a[1] * k);
+    g.quadraticCurveTo(c[0] * k, c[1] * k, b[0] * k, b[1] * k);
+    g.stroke();
   }
 
-  function drawTail(s) {
+  function rawTail(s) {
     const P = s.pts;
     const n = P.length;
     if (n < 2) return;
     const a = mid(P[n - 2], P[n - 1]);
     const b = P[n - 1];
     setStyle(s);
-    ctx.lineWidth = widthAt(s, b[2]);
-    ctx.beginPath();
-    ctx.moveTo(a[0] * k, a[1] * k);
-    ctx.lineTo(b[0] * k, b[1] * k);
-    ctx.stroke();
+    g.lineWidth = widthAt(s, b[2]);
+    g.beginPath();
+    g.moveTo(a[0] * k, a[1] * k);
+    g.lineTo(b[0] * k, b[1] * k);
+    g.stroke();
   }
 
+  // A 🪣 fill: the whole area in one colour.
+  function rawFill(s) {
+    g.fillStyle = s.c;
+    g.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  const drawDot = (s) => paintStroke(s, boxOf(s, s.pts.slice(0, 1)), () => rawDot(s));
+  const drawPiece = (s, i) => paintStroke(s, boxOf(s, pieceEnds(s, i)), () => rawPiece(s, i));
+  const drawTail = (s) => paintStroke(s, boxOf(s, s.pts.slice(-2)), () => rawTail(s));
+
   function drawStroke(s) {
-    drawDot(s);
-    for (let i = 1; i < s.pts.length; i++) drawPiece(s, i);
-    drawTail(s);
+    if (s.f) {
+      if (areaOf(s)) paintStroke(s, WHOLE, () => rawFill(s));
+      return;
+    }
+    paintStroke(s, boxOf(s, s.pts), () => {
+      rawDot(s);
+      for (let i = 1; i < s.pts.length; i++) rawPiece(s, i);
+      rawTail(s);
+    });
   }
 
   function redraw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (isColoring() && !areas.ready) return; // drawn once the areas are known
     for (const s of ink.strokes) drawStroke(s);
     if (active && active.stroke) drawStroke(active.stroke);
   }
@@ -674,8 +887,8 @@
     paper.style.width = w + 'px';
     paper.style.height = h + 'px';
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+    canvas.width = scratch.width = Math.round(w * dpr);
+    canvas.height = scratch.height = Math.round(h * dpr);
     k = canvas.width / PW;
     redraw();
   }
@@ -705,10 +918,14 @@
   function save() {
     inkChanged();
     if (isFresh(ink.mode, ink.index)) return; // a new page each time: nothing to keep
-    const data = ink.strokes.map((s) => ({
-      c: s.c, w: s.w,
-      pts: s.pts.map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(p[2] * 100) / 100]),
-    }));
+    const data = ink.strokes.map((s) => {
+      const o = {
+        c: s.c, w: s.w,
+        pts: s.pts.map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(p[2] * 100) / 100]),
+      };
+      if (s.f) o.f = 1;
+      return o;
+    });
     if (data.length) store.set(sheetKey(ink.mode, ink.index), data);
     else store.remove(sheetKey(ink.mode, ink.index));
   }
@@ -726,7 +943,9 @@
   function eraseAt(pt) {
     const R = 16;
     const before = ink.strokes.length;
+    const here = isColoring() ? areaAt(pt) : 0;
     ink.strokes = ink.strokes.filter((s) => {
+      if (s.f) return !here || areaOf(s) !== here; // touching a filled area empties it
       const P = s.pts;
       if (P.length === 1) return Math.hypot(pt[0] - P[0][0], pt[1] - P[0][1]) > R + s.w;
       for (let i = 1; i < P.length; i++) if (distToSeg(pt, P[i - 1], P[i]) < R + s.w / 2) return false;
@@ -744,13 +963,26 @@
     if (e.pointerType === 'touch' && !allowFinger()) return; // palm rejection
     if (active) return; // one pen at a time
     e.preventDefault();
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
+    const coloring = isColoring();
+    if (coloring && !areas.ready) return; // the areas are still being worked out
     const pt = toPage(e);
+    if (coloring && ink.tool === 'fill') {
+      const s = { c: ink.crayon, w: 0, f: 1, pts: [[pt[0], pt[1], 0.5]] };
+      if (!areaOf(s)) return;
+      pushHistory(ink.strokes.slice());
+      ink.strokes.push(s);
+      drawStroke(s);
+      save();
+      return;
+    }
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
     if (ink.tool === 'eraser') {
       active = { id: e.pointerId, erase: true, snapshot: ink.strokes.slice() };
       eraseAt(pt);
     } else {
-      const s = { c: ink.color, w: ink.width, pts: [[pt[0], pt[1], pressureOf(e)]] };
+      const s = coloring
+        ? { c: ink.crayon, w: CRAYON_SIZES[ink.size], pts: [[pt[0], pt[1], pressureOf(e)]] }
+        : { c: ink.color, w: ink.width, pts: [[pt[0], pt[1], pressureOf(e)]] };
       active = { id: e.pointerId, stroke: s };
       drawDot(s);
     }
@@ -814,17 +1046,38 @@
   // Toolbar
   // ---------------------------------------------------------------------------
 
+  // Pencil colours on writing pages, crayons on coloring pages.
   const colorsEl = $('#colors');
-  INK_COLORS.forEach((c) => {
-    const b = document.createElement('button');
-    b.className = 'swatch';
-    b.style.setProperty('--c', c);
-    b.setAttribute('aria-label', 'Pencil colour');
-    b.dataset.color = c;
-    b.addEventListener('click', () => { ink.color = c; ink.tool = 'pen'; updateButtons(); });
-    colorsEl.appendChild(b);
-  });
+  let palette = null;
+  function buildPalette(coloring) {
+    if (palette === coloring) return;
+    palette = coloring;
+    colorsEl.innerHTML = '';
+    colorsEl.classList.toggle('crayons', coloring);
+    (coloring ? CRAYONS : INK_COLORS).forEach((c) => {
+      const b = document.createElement('button');
+      b.className = 'swatch';
+      b.style.setProperty('--c', c);
+      b.setAttribute('aria-label', coloring ? 'Crayon colour' : 'Pencil colour');
+      b.dataset.color = c;
+      b.addEventListener('click', () => {
+        if (coloring) ink.crayon = c; else ink.color = c;
+        if (ink.tool === 'eraser' || !coloring) ink.tool = 'pen'; // a 🪣 stays a 🪣
+        updateButtons();
+      });
+      colorsEl.appendChild(b);
+    });
+  }
+  const currentColor = () => (isColoring() ? ink.crayon : ink.color);
 
+  $('#btn-fill').addEventListener('click', () => { ink.tool = ink.tool === 'fill' ? 'pen' : 'fill'; updateButtons(); });
+  $('#btn-size').addEventListener('click', () => {
+    ink.size = (ink.size + 1) % CRAYON_SIZES.length;
+    store.set('crayonSize', ink.size);
+    if (ink.tool !== 'pen') ink.tool = 'pen';
+    updateButtons();
+    toast(['Thin crayon', 'Middle crayon', 'Fat crayon'][ink.size] + ' 🖍️');
+  });
   $('#btn-eraser').addEventListener('click', () => { ink.tool = ink.tool === 'eraser' ? 'pen' : 'eraser'; updateButtons(); });
   $('#btn-undo').addEventListener('click', () => {
     if (!ink.history.length) return;
@@ -856,10 +1109,15 @@
   $('#btn-next').addEventListener('click', () => go(ink.mode, (ink.index + 1) % pageCount()));
 
   function updateButtons() {
+    const paint = ink.tool === 'pen' || (ink.tool === 'fill' && isColoring());
     document.querySelectorAll('.swatch').forEach((b) => {
-      b.classList.toggle('on', ink.tool === 'pen' && b.dataset.color === ink.color);
+      b.classList.toggle('on', paint && b.dataset.color === currentColor());
     });
     $('#btn-eraser').classList.toggle('on', ink.tool === 'eraser');
+    $('#btn-fill').classList.toggle('on', ink.tool === 'fill');
+    $('#btn-fill').style.setProperty('--c', ink.crayon);
+    $('#btn-size').style.setProperty('--d', [8, 15, 24][ink.size] + 'px');
+    $('#btn-size').style.setProperty('--c', ink.crayon);
     $('#btn-undo').disabled = !ink.history.length;
     $('#btn-finger').classList.toggle('on', allowFinger());
     $('#btn-finger').title = allowFinger() ? 'Fingers can draw (tap for Pencil only)' : 'Pencil only (tap to let fingers draw)';
@@ -1001,17 +1259,31 @@
     ink.strokes = fresh ? [] : store.get(sheetKey(mode, i), []);
     active = null;
     $('#btn-new').hidden = !fresh;
+    const coloring = !!MODES[mode].coloring;
+    buildPalette(coloring);
+    $('#btn-fill').hidden = !coloring;
+    $('#btn-size').hidden = !coloring;
+    if (!coloring && ink.tool === 'fill') ink.tool = 'pen';
+    paper.classList.toggle('coloring', coloring);
+    document.body.classList.toggle('coloring', coloring);
     const label = MODES[mode].label(i);
     $('#sheet-title').textContent = label;
     document.title = `${MODES[mode].title}: ${label} · Trace & Write`;
     buildSheet($('#page'), mode, i);
+    areas.job++; // forget the last page's areas
+    areas.lab = null;
+    if (coloring) mapAreas($('#page'));
     fit();
     updateButtons();
     inkChanged();
+    if (coloring && !store.get('crayonTip', false)) {
+      store.set('crayonTip', true);
+      toast('Your crayon stays inside the lines 🖍️');
+    }
   }
 
   function showHome() {
-    document.body.classList.remove('on-sheet');
+    document.body.classList.remove('on-sheet', 'coloring');
     $('#sheet').hidden = true;
     $('#home').hidden = false;
     ink.mode = null;

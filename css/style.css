@@ -179,6 +179,37 @@ button, .btn { font: inherit; }
   touch-action: manipulation;
 }
 .swatch.on { box-shadow: 0 0 0 3px var(--c); transform: scale(1.08); }
+.title { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Coloring pages, laid out for an iPad (820 x 1180). Upright: the buttons
+   on one row and the crayons on their own row under them. Sideways: the
+   crayons stand in a column beside the page. */
+.crayons { gap: 5px; flex-wrap: wrap; justify-content: center; border-radius: 30px; }
+.crayons .swatch { width: 40px; height: 40px; border-width: 3px; }
+body.coloring .toolbar::after { content: ""; flex-basis: 100%; order: 2; }
+body.coloring #colors { order: 3; margin: 0 auto; }
+@media (orientation: landscape) and (min-height: 600px) {
+  body.coloring .toolbar::after { content: none; }
+  body.coloring #colors {
+    position: fixed;
+    left: max(14px, env(safe-area-inset-left));
+    top: 50%;
+    transform: translateY(-50%);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 7px;
+    z-index: 2;
+  }
+  body.coloring .crayons .swatch { width: 42px; height: 42px; }
+  body.coloring #stage { padding-left: 76px; padding-right: 76px; }
+}
+.size-dot {
+  width: var(--d, 15px); height: var(--d, 15px);
+  border-radius: 999px;
+  background: var(--c, var(--ink));
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #d1d5db;
+}
 
 #stage {
   flex: 1;
@@ -202,6 +233,8 @@ button, .btn { font: inherit; }
   height: 100%;
 }
 #page { font-family: inherit; }
+/* Coloring: the outlines lie over the crayon, so colour never covers a line. */
+#paper.coloring #page { z-index: 1; pointer-events: none; }
 #ink {
   touch-action: none;
   cursor: crosshair;
@@ -244,6 +277,7 @@ button, .btn { font: inherit; }
 @media (max-width: 620px) {
   .btn { width: 40px; height: 40px; font-size: 19px; }
   .swatch { width: 32px; height: 32px; }
+  .crayons .swatch { width: 28px; height: 28px; }
 }
 
 /* Printing a sheet prints just the paper (with any writing on it). */
