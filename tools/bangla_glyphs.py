@@ -1,30 +1,35 @@
-"""Builds js/bangla-glyphs.js: single-line strokes for the 50 Bengali letters.
+"""Builds js/bangla-glyphs.js: single-line strokes for the 50 Bengali letters
+and for the picture words in js/bangla.js.
 
 Children write over a thin line, not inside a fat outline, so each letter is
-the centre line (skeleton) of Noto Sans Bengali Thin (SIL Open Font License,
-see tools/OFL.txt): the outline is filled on a fine grid, thinned to one
+the centre line (skeleton) of Hind Siliguri Light (SIL Open Font License, see
+tools/OFL.txt), a font whose letters are shaped like the ones children see in
+books and on the iPad. The outline is filled on a fine grid, thinned to one
 pixel, and traced back into smooth strokes. Small blobs (the dot of র, ড়, ...)
-become dots, and solid blobs (the lobes of শ) are traced round their edge,
-the way a child draws them as small loops.
+become dots, and solid blobs are traced round their edge, the way a child
+draws them as small loops. Words are shaped with HarfBuzz first, so vowel
+signs and conjuncts sit where the font puts them.
 
 Glyph units match js/glyphs.js: the top of the headline (matra) is y = 0, the
-baseline is y = 100 and y grows downward. Letters are placed where the bold
-weight would start its ink, so x = 0 is the left edge of a bold letter and
-`w` is where the thin ink ends.
+baseline is y = 100 and y grows downward. x = 0 is where the ink starts.
 
-    pip install fonttools skia-pathops numpy scikit-image pillow
-    curl -L -o NotoSansBengali.ttf \
-      'https://github.com/google/fonts/raw/main/ofl/notosansbengali/NotoSansBengali%5Bwdth,wght%5D.ttf'
-    python3 tools/bangla_glyphs.py NotoSansBengali.ttf > js/bangla-glyphs.js
+    pip install fonttools skia-pathops numpy scikit-image pillow uharfbuzz
+    curl -L -o HindSiliguri-Light.ttf \
+      'https://github.com/google/fonts/raw/main/ofl/hindsiliguri/HindSiliguri-Light.ttf'
+    python3 tools/bangla_glyphs.py HindSiliguri-Light.ttf > js/bangla-glyphs.js
 """
+import io
 import json
 import math
+import re
 import sys
 
 import numpy as np
 from fontTools.pens.basePen import BasePen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.removeOverlaps import removeOverlaps
+import uharfbuzz as hb
 from fontTools.varLib.instancer import OverlapMode, instantiateVariableFont
 from PIL import Image, ImageChops, ImageDraw
 from scipy.ndimage import distance_transform_edt
@@ -40,13 +45,13 @@ LETTERS = (
 # Chandrabindu sits above the headline; on its own page it moves down into
 # the body of the line.
 SHIFT_Y = {"ঁ": 62}
-THIN = 100     # weight the centre lines come from
-BOLD = 700     # weight that sets each letter's left edge and width
+FONT_NAME = "Hind Siliguri Light"
+THIN = 300     # weight the centre lines come from (Light)
 RES = 8        # raster pixels per glyph unit
-SPUR = 7       # branches shorter than this (glyph units) ending in nothing are noise
-DOT = 14       # pieces smaller than this across are dots...
+SPUR = 3       # dead-end branches shorter than this many stroke half-widths are noise
+DOT = 4        # pieces smaller than this many stroke half-widths across are dots...
 DOT_R = 2.5    # ...drawn as little circles of this radius
-BLOB = 3       # parts thicker than this (glyph units, half-width)...
+BLOB = 2.2     # parts over this many stroke half-widths thick...
 BLOB_AREA = 400  # ...and bigger than this (square units) are blobs
 STRAIGHT = 55  # degrees: through a junction a line continues if it bends less
 
@@ -85,6 +90,12 @@ class FlattenPen(BasePen):
 
     def _closePath(self):
         pass
+
+
+def thin_to_lines(mask):
+    """One-pixel skeleton. (skimage's skeletonize can crash on some boolean
+    arrays; uint8 input is safe.)"""
+    return skeletonize(mask.astype(np.uint8)).astype(bool)
 
 
 def raster(contours, x0, y0, w, h):
@@ -133,7 +144,7 @@ def trace(skel):
     return lines
 
 
-def tidy(lines):
+def tidy(lines, spur):
     """Drops short dead-end spurs and merges lines through junctions,
     keeping straight continuations together."""
     def key(p):
@@ -151,7 +162,7 @@ def tidy(lines):
                 ends.setdefault(key(p), []).append(i)
         for i, l in enumerate(lines):
             a, b = len(ends[key(l[0])]), len(ends[key(l[-1])])
-            if length(l) < SPUR and (a == 1) != (b == 1) and len(lines) > 1:
+            if length(l) < spur and (a == 1) != (b == 1) and len(lines) > 1:
                 del lines[i]
                 changed = True
                 break
@@ -229,77 +240,139 @@ def smooth_path(pts, closed):
     return d
 
 
-def main(path):
-    src = TTFont(path)
-    bold = instantiateVariableFont(TTFont(path), {"wght": BOLD, "wdth": 100}, overlap=OverlapMode.REMOVE)
-    thin = instantiateVariableFont(src, {"wght": THIN, "wdth": 100}, overlap=OverlapMode.REMOVE)
-    cmap = thin.getBestCmap()
-    gb, gt = bold.getGlyphSet(), thin.getGlyphSet()
+def load(path, wght):
+    """The font at this weight (variable fonts are instanced), overlaps merged."""
+    font = TTFont(path)
+    if "fvar" in font:
+        axes = {a.axisTag for a in font["fvar"].axes}
+        loc = {"wght": wght}
+        if "wdth" in axes:
+            loc["wdth"] = 100
+        font = instantiateVariableFont(font, loc, overlap=OverlapMode.REMOVE)
+    else:
+        removeOverlaps(font)
+    return font
 
-    def bounds(gs, name):
-        pen = BoundsPen(gs)
-        gs[name].draw(pen)
-        return pen.bounds
 
-    top = bounds(gb, cmap[ord("ক")])[3]  # top of the bold headline
-    s = 100.0 / top
-    out = {}
-    for ch in LETTERS:
-        name = cmap[ord(ch)]
-        bxmin = bounds(gb, name)[0]
-        dy = SHIFT_Y.get(ch, 0)
-        pen = FlattenPen(gt, lambda x, y: ((x - bxmin) * s, (top - y) * s + dy))
-        gt[name].draw(pen)
-        xs = [p[0] for c in pen.contours for p in c]
-        ys = [p[1] for c in pen.contours for p in c]
-        x0, y0 = min(xs) - 2, min(ys) - 2
-        w, h = int((max(xs) - x0 + 2) * RES), int((max(ys) - y0 + 2) * RES)
-        filled = raster(pen.contours, x0, y0, w, h)
+class Shaper:
+    """Lays out letters (by code point) and words (shaped by HarfBuzz) as
+    flattened contours in glyph units."""
 
-        lab = label(filled, connectivity=2)
-        strokes, dots = [], []
-        for reg in regionprops(lab):
-            r0, c0, r1, c1 = reg.bbox
-            if max(r1 - r0, c1 - c0) / RES < DOT:  # a dot
-                cy, cx = reg.centroid
-                dots.append((cx / RES + x0, cy / RES + y0))
-                continue
-            part = lab == reg.label
-            skel = skeletonize(part)
-            blob = None
-            if distance_transform_edt(part).max() > BLOB * RES:
-                # Ball ends of curls are thick too, but small; keep big blobs only.
-                thick = label(opening(part, disk(BLOB * RES)))
-                blob = np.isin(thick, [r.label for r in regionprops(thick) if r.area / RES**2 >= BLOB_AREA])
-            if blob is not None and blob.any():
-                skel &= ~dilation(blob, disk(RES))
-                padded = np.pad(blob, 1)
-                for c in find_contours(padded.astype(float), 0.5):
-                    pts = [(x - 1) / RES + x0 for x in c[:, 1]], [(y - 1) / RES + y0 for y in c[:, 0]]
-                    strokes.append(smooth_path(simplify(list(zip(*pts)), 0.35), True))
-            for line in tidy(trace(skel)):
-                pts = [(c / RES + x0, r / RES + y0) for r, c in line]
-                closed = len(pts) > 3 and math.dist(pts[0], pts[-1]) < 1.5
-                strokes.append(smooth_path(simplify(pts, 0.35), closed))
-        d = "".join(strokes) + "".join(
-            f"M{num(x - DOT_R)} {num(y)}a{DOT_R} {DOT_R} 0 1 0 {2 * DOT_R} 0a{DOT_R} {DOT_R} 0 1 0 {-2 * DOT_R} 0"
-            for x, y in dots)
-        bys = [p[1] for c in pen.contours for p in c]
-        out[ch] = {
-            "w": round(max(xs), 1),
-            "top": round(min(bys), 1),
-            "bot": round(max(bys), 1),
-            "d": d,
-        }
+    def __init__(self, font):
+        self.font = font
+        self.glyphs = font.getGlyphSet()
+        self.order = font.getGlyphOrder()
+        self.cmap = font.getBestCmap()
+        data = io.BytesIO()
+        font.save(data)
+        self.hb = hb.Font(hb.Face(hb.Blob(data.getvalue())))
+        pen = BoundsPen(self.glyphs)
+        self.glyphs[self.cmap[ord("ক")]].draw(pen)
+        self.top = pen.bounds[3]  # top of the headline
+        self.s = 100.0 / self.top
 
-    print("// Generated by tools/bangla_glyphs.py from Noto Sans Bengali")
+    def run(self, text):
+        if len(text) == 1:
+            return [(self.cmap[ord(text)], 0, 0)]
+        buf = hb.Buffer()
+        buf.add_str(text)
+        buf.guess_segment_properties()
+        hb.shape(self.hb, buf)
+        out, x = [], 0
+        for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+            out.append((self.order[info.codepoint], x + pos.x_offset, pos.y_offset))
+            x += pos.x_advance
+        return out
+
+    def contours(self, text, dy=0):
+        s, top, cs = self.s, self.top, []
+        for name, gx, gy in self.run(text):
+            pen = FlattenPen(self.glyphs, lambda x, y, gx=gx, gy=gy: ((x + gx) * s, (top - y - gy) * s + dy))
+            self.glyphs[name].draw(pen)
+            cs += pen.contours
+        x0 = min(p[0] for c in cs for p in c)
+        return [[(x - x0, y) for x, y in c] for c in cs]
+
+
+def half_width(contours):
+    """Typical half-width of the strokes, in glyph units."""
+    xs = [p[0] for c in contours for p in c]
+    ys = [p[1] for c in contours for p in c]
+    x0, y0 = min(xs) - 2, min(ys) - 2
+    w, h = int((max(xs) - x0 + 2) * RES), int((max(ys) - y0 + 2) * RES)
+    filled = raster(contours, x0, y0, w, h)
+    return float(np.median(distance_transform_edt(filled)[thin_to_lines(filled)])) / RES
+
+
+def centre_lines(contours, half):
+    """Contours -> {w, top, bot, d}: the single-line strokes of the shape.
+    `half` is the font's stroke half-width."""
+    xs = [p[0] for c in contours for p in c]
+    ys = [p[1] for c in contours for p in c]
+    x0, y0 = min(xs) - 2, min(ys) - 2
+    w, h = int((max(xs) - x0 + 2) * RES), int((max(ys) - y0 + 2) * RES)
+    lab = label(raster(contours, x0, y0, w, h), connectivity=2)
+    strokes, dots = [], []
+    for reg in regionprops(lab):
+        r0, c0, r1, c1 = reg.bbox
+        if max(r1 - r0, c1 - c0) / RES < max(14, DOT * half):  # a dot
+            cy, cx = reg.centroid
+            dots.append((cx / RES + x0, cy / RES + y0))
+            continue
+        part = lab == reg.label
+        skel = thin_to_lines(part)
+        blob = None
+        if distance_transform_edt(part).max() > BLOB * half * RES:
+            # Ball ends of curls are thick too, but small; keep big blobs only.
+            thick = label(opening(part, disk(round(BLOB * half * RES))))
+            blob = np.isin(thick, [r.label for r in regionprops(thick) if r.area / RES**2 >= BLOB_AREA])
+        if blob is not None and blob.any():
+            skel &= ~dilation(blob, disk(RES))
+            for c in find_contours(np.pad(blob, 1).astype(float), 0.5):
+                pts = [((x - 1) / RES + x0, (y - 1) / RES + y0) for y, x in c]
+                strokes.append(smooth_path(simplify(pts, 0.35), True))
+        spur = max(7, SPUR * half)
+        lines = [[(c / RES + x0, r / RES + y0) for r, c in line] for line in tidy(trace(skel), spur)]
+        # A short loose scrap lying against another line is left over from
+        # where strokes meet, not a stroke of its own. (Short pieces joined to
+        # other lines, like the bend of ু, stay.)
+        def loose(l):
+            return not any(math.dist(e, f) < 1.5 for m in lines if m is not l
+                           for e in (l[0], l[-1]) for f in (m[0], m[-1]))
+        lines = [l for l in lines if math.dist(l[0], l[-1]) + 1 >= spur or not loose(l) or not any(
+            math.dist(p, q) < 2 * half for m in lines if m is not l for p in l for q in m)]
+        lines = [l for l in lines if len(lines) == 1 or
+                 sum(math.dist(l[i], l[i + 1]) for i in range(len(l) - 1)) >= half]
+        for pts in lines:
+            closed = len(pts) > 3 and math.dist(pts[0], pts[-1]) < 1.5
+            strokes.append(smooth_path(simplify(pts, 0.35), closed))
+    d = "".join(strokes) + "".join(
+        f"M{num(x - DOT_R)} {num(y)}a{DOT_R} {DOT_R} 0 1 0 {2 * DOT_R} 0a{DOT_R} {DOT_R} 0 1 0 {-2 * DOT_R} 0"
+        for x, y in dots)
+    return {"w": round(max(xs), 1), "top": round(min(ys), 1), "bot": round(max(ys), 1), "d": d}
+
+
+def words_in(bangla_js):
+    """The picture words listed in js/bangla.js."""
+    src = open(bangla_js, encoding="utf-8").read()
+    return re.findall(r"^\s*'[^']+': \['([^']+)'", src, re.M)
+
+
+def main(path, wght, bangla_js):
+    shaper = Shaper(load(path, wght))
+    half = half_width(shaper.contours("ক"))
+    letters = {ch: centre_lines(shaper.contours(ch, SHIFT_Y.get(ch, 0)), half) for ch in LETTERS}
+    words = {w: centre_lines(shaper.contours(w), half) for w in words_in(bangla_js)}
+
+    print(f"// Generated by tools/bangla_glyphs.py from {FONT_NAME}")
     print("// (SIL Open Font License 1.1, see tools/OFL.txt). Do not edit by hand.")
     print("// Single-line strokes. Glyph units: headline top y = 0, baseline y = 100.")
-    print("window.BN_STROKES = {")
-    for ch, v in out.items():
-        print(f"  {json.dumps(ch, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},")
-    print("};")
+    for var, table in (("BN_STROKES", letters), ("BN_WORD_STROKES", words)):
+        print(f"window.{var} = {{")
+        for k, v in table.items():
+            print(f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},")
+        print("};")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else THIN, sys.argv[3] if len(sys.argv) > 3 else "js/bangla.js")

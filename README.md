@@ -21,11 +21,12 @@ Each Bengali alphabet page has:
 
 - a large red model letter with numbered stroke-order arrows (headline first),
 - a picture word ("আম 🥭", "কলা 🍌", …),
-- a grid of boxes: one model, dotted letters to write over, then blank boxes.
+- a grid of boxes: one model, dotted letters to write over, then blank boxes,
+- the picture word to write over, then to write alone.
 
-The Bengali letters are single lines: the centre lines of Noto Sans Bengali Thin
-(SIL Open Font License, `tools/OFL.txt`). `tools/bangla_glyphs.py` rebuilds
-`js/bangla-glyphs.js`.
+The Bengali letters and words are single lines: the centre lines of Hind
+Siliguri Light (SIL Open Font License, `tools/OFL.txt`). `tools/bangla_glyphs.py`
+rebuilds `js/bangla-glyphs.js`. The rishi picture for ঋষি is `img/rishi.svg`.
 Words and stroke starts are in `js/bangla.js`.
 
 Kids write directly on the page. With an Apple Pencil:

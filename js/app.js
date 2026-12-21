@@ -339,15 +339,27 @@
   const BN_MODEL = '#e11d48';
   const BN_DOTTED = { color: '#6b7280', sw: 4.5, dotted: true, dotGap: 8.5 };
 
-  function bnLetter(parent, ch, x, y, s, o) {
+  // Draws a letter or word from js/bangla-glyphs.js with its headline at y.
+  function bnLetter(parent, g, x, y, s, o) {
     const attrs = {
-      d: BN_STROKES[ch].d,
+      d: g.d,
       transform: `translate(${x} ${y}) scale(${s})`,
       fill: 'none', stroke: o.color, 'stroke-width': o.sw / s,
       'stroke-linecap': 'round', 'stroke-linejoin': 'round',
     };
     if (o.dotted) attrs['stroke-dasharray'] = `0.01 ${o.dotGap / s}`;
     return el('path', attrs, parent);
+  }
+
+  // Dashed guide lines at the headline and the baseline of a writing row
+  // whose glyph y = 0 sits at page y.
+  function bnGuides(parent, x, w, y, s) {
+    for (const gy of [4, 95]) {
+      el('line', {
+        x1: x, x2: x + w, y1: y + gy * s, y2: y + gy * s,
+        stroke: '#7cc0e0', 'stroke-width': 1.6, 'stroke-dasharray': '7 6',
+      }, parent);
+    }
   }
 
   // Green dots where each stroke starts.
@@ -418,17 +430,22 @@
     const ms = Math.min(2.4, area.w / G.w, area.h / gh);
     const mx = area.x + (area.w - G.w * ms) / 2;
     const my = area.y + (area.h - gh * ms) / 2 - G.top * ms;
-    bnLetter(svg, L.ch, mx, my, ms, { color: BN_MODEL, sw: 11 });
+    bnLetter(svg, G, mx, my, ms, { color: BN_MODEL, sw: 11 });
     letterOrder(svg, L.strokes, mx, my, ms);
 
-    // Picture word.
-    const pic = el('text', { x: 750, y: 190, 'font-size': 170, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, svg);
-    pic.textContent = L.emoji;
+    // Picture and word. A picture is an emoji, or an image file for words
+    // no emoji shows (ঋষি).
+    if (L.emoji.startsWith('img/')) {
+      el('image', { href: L.emoji, x: 650, y: 90, width: 200, height: 200 }, svg);
+    } else {
+      const pic = el('text', { x: 750, y: 190, 'font-size': 170, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, svg);
+      pic.textContent = L.emoji;
+    }
     const fs = Math.min(84, 400 / ([...L.word].length * 0.5));
     bnText({ x: 750, y: 410, 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, fill: '#1f2937' }, L.word);
 
     // Practice boxes: one model, dotted letters to trace, then blank boxes.
-    const GR = { x: 40, y: 466, w: 920, h: 780, rows: 4 };
+    const GR = { x: 40, y: 462, w: 920, h: 480, rows: 3 };
     const rh = GR.h / GR.rows;
     // Every box on the page leaves the same room above the headline and below
     // the baseline, just enough for this letter.
@@ -438,15 +455,7 @@
     const cols = Math.max(3, Math.min(6, Math.floor(GR.w / (G.w * s + 56))));
     const cw = GR.w / cols;
     el('rect', { x: GR.x, y: GR.y, width: cw, height: rh, fill: M.tint }, svg);
-    for (let r = 0; r < GR.rows; r++) {
-      const base = GR.y + r * rh + 15 - bandTop * s;
-      for (const gy of [5, 98]) { // headline and baseline
-        el('line', {
-          x1: GR.x, x2: GR.x + GR.w, y1: base + gy * s, y2: base + gy * s,
-          stroke: '#7cc0e0', 'stroke-width': 1.6, 'stroke-dasharray': '7 6',
-        }, svg);
-      }
-    }
+    for (let r = 0; r < GR.rows; r++) bnGuides(svg, GR.x, GR.w, GR.y + r * rh + 15 - bandTop * s, s);
     for (let c = 1; c < cols; c++) el('line', { x1: GR.x + c * cw, x2: GR.x + c * cw, y1: GR.y, y2: GR.y + GR.h, stroke: '#4b5563', 'stroke-width': 1.8 }, svg);
     for (let r = 1; r < GR.rows; r++) el('line', { x1: GR.x, x2: GR.x + GR.w, y1: GR.y + r * rh, y2: GR.y + r * rh, stroke: '#4b5563', 'stroke-width': 1.8 }, svg);
     el('rect', { x: GR.x, y: GR.y, width: GR.w, height: GR.h, rx: 14, fill: 'none', stroke: M.accent, 'stroke-width': 3 }, svg);
@@ -454,12 +463,34 @@
     for (let k = 0; k <= traced; k++) {
       const x = GR.x + (k % cols) * cw + (cw - G.w * s) / 2;
       const y = GR.y + Math.floor(k / cols) * rh + 15 - bandTop * s;
-      if (k === 0) bnLetter(svg, L.ch, x, y, s, { color: BN_MODEL, sw: 6 });
+      if (k === 0) bnLetter(svg, G, x, y, s, { color: BN_MODEL, sw: 6 });
       else {
-        bnLetter(svg, L.ch, x, y, s, BN_DOTTED);
+        bnLetter(svg, G, x, y, s, BN_DOTTED);
         letterStartDots(svg, L.strokes, x, y, s);
       }
     }
+
+    // Word rows, like the English pages: the model word and dotted words to
+    // write over, then a row to write it alone.
+    const W = BN_WORD_STROKES[L.word];
+    const WR = { x: 40, y: 962, w: 920, h: 290, rows: 2 };
+    const wh = WR.h / WR.rows;
+    const wTop = Math.min(W.top, 0) - 6;
+    const wBot = Math.max(W.bot, 100) + 6;
+    const ws = Math.min(0.9, (wh - 26) / (wBot - wTop));
+    const gap = 60;
+    const fit = Math.max(1, Math.floor((WR.w - 40 + gap) / (W.w * ws + gap)));
+    for (let r = 0; r < WR.rows; r++) {
+      const y = WR.y + r * wh + 13 - wTop * ws;
+      bnGuides(svg, WR.x, WR.w, y, ws);
+      const n = r === 0 ? fit : 1;
+      for (let k = 0; k < n; k++) {
+        const x = WR.x + 22 + k * (W.w * ws + gap);
+        bnLetter(svg, W, x, y, ws, r === 0 && k === 0 ? { color: BN_MODEL, sw: 5 } : BN_DOTTED);
+      }
+    }
+    el('line', { x1: WR.x, x2: WR.x + WR.w, y1: WR.y + wh, y2: WR.y + wh, stroke: '#4b5563', 'stroke-width': 1.8 }, svg);
+    el('rect', { x: WR.x, y: WR.y, width: WR.w, height: WR.h, rx: 14, fill: 'none', stroke: M.accent, 'stroke-width': 3 }, svg);
 
     el('circle', { cx: PW / 2, cy: 1290, r: 24, fill: 'none', stroke: '#374151', 'stroke-width': 2.5 }, svg);
     bnText({ x: PW / 2, y: 1299, 'text-anchor': 'middle', 'font-size': 26, fill: '#374151', 'font-weight': 600 }, toBn(i + 1));
@@ -807,7 +838,7 @@
     const v = Math.max(G.w, G.bot - G.top, 110) + 16;
     const cy = (G.top + G.bot) / 2;
     const svg = el('svg', { viewBox: `${(G.w - v) / 2} ${cy - v / 2} ${v} ${v}`, 'aria-hidden': 'true' });
-    bnLetter(svg, ch, 0, 0, 1, { color: 'currentColor', sw: 10 });
+    bnLetter(svg, G, 0, 0, 1, { color: 'currentColor', sw: 10 });
     return svg;
   }
 
