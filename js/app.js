@@ -1056,7 +1056,8 @@
     colorsEl.classList.toggle('crayons', coloring);
     (coloring ? CRAYONS : INK_COLORS).forEach((c) => {
       const b = document.createElement('button');
-      b.className = 'swatch';
+      b.className = `swatch ${coloring ? 'crayon' : 'pencil'}`;
+      b.innerHTML = '<span class="stick"><i class="tip"></i><i class="body"></i></span>';
       b.style.setProperty('--c', c);
       b.setAttribute('aria-label', coloring ? 'Crayon colour' : 'Pencil colour');
       b.dataset.color = c;
@@ -1111,7 +1112,9 @@
   function updateButtons() {
     const paint = ink.tool === 'pen' || (ink.tool === 'fill' && isColoring());
     document.querySelectorAll('.swatch').forEach((b) => {
-      b.classList.toggle('on', paint && b.dataset.color === currentColor());
+      const on = paint && b.dataset.color === currentColor();
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
     });
     $('#btn-eraser').classList.toggle('on', ink.tool === 'eraser');
     $('#btn-fill').classList.toggle('on', ink.tool === 'fill');
@@ -1190,6 +1193,7 @@
     for (const M of EXTRAS) {
       const set = document.createElement('div');
       set.className = 'set';
+      set.id = `set-${M.id}`;
       set.style.setProperty('--accent', M.accent || '#6366f1');
       set.innerHTML = `<div class="set-head"><h2><span class="chip chip-extra"></span> <span class="set-title"></span></h2>`
         + `<span class="count" id="count-${M.id}"></span></div><nav class="grid grid-extra" id="grid-${M.id}"></nav>`;
@@ -1204,9 +1208,93 @@
     }
   }
 
+  // The built-in sets' cover colours and chips (the extras bring their own).
+  const COVERS = {
+    upper: ['#6366f1', 'ABC'], lower: ['#f97316', 'abc'], en: ['#16a34a', '123'],
+    bn: ['#db2777', '১২৩'], sw: ['#ea580c', 'অআই'], bj: ['#0891b2', 'কখগ'],
+  };
+  const hasBn = (str) => /[\u0980-\u09ff]/.test(str);
+
+  // A gold star sticker, drawn once and copied wherever a star is earned.
+  const STAR = (() => {
+    const pts = [];
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 ? 4.4 : 10.5;
+      const a = (k * 36 - 90) * Math.PI / 180;
+      pts.push(`${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a) + 0.8).toFixed(2)}`);
+    }
+    return `<svg class="sticker" viewBox="-13 -13 26 26" aria-hidden="true"><path d="M${pts.join(' L')}Z"/></svg>`;
+  })();
+
+  // The app's name, written with the same letters the child traces, on the
+  // same four lines as the worksheet rows. It writes itself the first time
+  // the home page opens.
+  const AMPERSAND = 'M70 100 L24 40 C12 24 18 2 36 2 C52 2 58 18 50 30 C42 42 14 54 12 74 C10 92 22 101 37 101 C52 101 62 92 70 76';
+  let titleWritten = false;
+  function writeTitle() {
+    const svg = $('#title-ink');
+    if (svg.childElementCount) return;
+    const gap = 46;
+    const wT = textWidth('Trace');
+    const xA = wT + gap;
+    const xW = xA + 72 + gap;
+    const total = xW + textWidth('Write');
+    svg.setAttribute('viewBox', `-24 -14 ${total + 48} 178`);
+    const rule = (y, c) => el('line', { x1: -3000, x2: 3000, y1: y, y2: y, stroke: c, 'stroke-width': 2.4, class: 'rule' }, svg);
+    rule(0, '#e8915f'); rule(50, '#7cc0e0'); rule(100, '#7cc0e0'); rule(150, '#e8915f');
+    const ink = { color: '#2a2b30', sw: 9 };
+    const paths = drawText(svg, 'Trace', 0, 0, 1, ink).map((p) => p.el);
+    drawText(svg, ' ', xA, 0, 1, ink); // an empty group, styled like the letters
+    paths.push(el('path', { d: AMPERSAND }, svg.lastChild));
+    paths.push(...drawText(svg, 'Write', xW, 0, 1, ink).map((p) => p.el));
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (titleWritten || still) return;
+    titleWritten = true;
+    svg.classList.add('writing');
+    let t = 0.25;
+    for (const p of paths) {
+      const len = p.getTotalLength();
+      p.setAttribute('pathLength', '1');
+      p.style.animationDelay = `${t.toFixed(2)}s`;
+      p.style.animationDuration = `${(0.12 + len / 900).toFixed(2)}s`;
+      t += 0.1 + len / 1100;
+    }
+  }
+
+  // One exercise book per set. Tapping a book turns to its section.
+  function buildShelf(done) {
+    const shelf = $('#shelf');
+    shelf.innerHTML = '';
+    for (const mode of Object.keys(MODES)) {
+      const M = MODES[mode];
+      const [accent, chip] = COVERS[mode] || [M.accent || '#6366f1', M.chip || ''];
+      let n = 0;
+      for (let i = 0; i < M.count; i++) if (done.has(`${mode}:${i}`)) n++;
+      const b = document.createElement('button');
+      b.className = 'book';
+      b.style.setProperty('--accent', accent);
+      b.innerHTML = '<span class="book-label"><span class="book-chip"></span><span class="book-title"></span>'
+        + `<span class="book-count">${STAR}<span></span></span></span>`;
+      b.querySelector('.book-chip').textContent = chip;
+      b.querySelector('.book-title').textContent = M.title;
+      b.querySelector('.book-count span').textContent = `${n} of ${M.count}`;
+      if (hasBn(chip)) b.querySelector('.book-chip').lang = 'bn';
+      if (hasBn(M.title)) b.querySelector('.book-title').lang = 'bn';
+      b.setAttribute('aria-label', `${M.title}: ${n} of ${M.count} stars`);
+      b.addEventListener('click', () => {
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        $(`#set-${mode}`).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+      });
+      shelf.appendChild(b);
+    }
+  }
+
   function buildHome() {
     buildExtraSections();
+    writeTitle();
     const done = doneSet();
+    buildShelf(done);
+    let stars = 0;
     for (const mode of Object.keys(MODES)) {
       const grid = $(`#grid-${mode}`);
       grid.innerHTML = '';
@@ -1214,18 +1302,23 @@
         const ch = MODES[mode].label(i);
         const a = document.createElement('a');
         a.className = 'tile';
+        if (mode === 'upper' || mode === 'lower') a.classList.add('ruled');
         a.href = `#/${mode}/${i}`;
         a.setAttribute('aria-label', `${MODES[mode].title}: ${ch}`);
         a.appendChild(MODES[mode].extra ? extraTile(MODES[mode], i)
           : isAlphabet(mode) ? bnTile(ch) : glyphTile(ch, isNumbers(mode)));
-        if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', '<span class="badge star">⭐</span>');
+        if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', `<span class="badge star">${STAR}</span>`);
         else if (store.get(sheetKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
         grid.appendChild(a);
       }
       let n = 0;
       for (let i = 0; i < MODES[mode].count; i++) if (done.has(`${mode}:${i}`)) n++;
-      $(`#count-${mode}`).textContent = `${n} / ${MODES[mode].count} ⭐`;
+      stars += n;
+      $(`#count-${mode}`).innerHTML = `${STAR}<span>${n} of ${MODES[mode].count}</span>`;
     }
+    $('#stars-total').innerHTML = stars
+      ? `${STAR}<span>${stars} ${stars === 1 ? 'star' : 'stars'} in your book</span>`
+      : `${STAR}<span>Finish a page, then tap the star to stick one here</span>`;
   }
 
   // ---------------------------------------------------------------------------

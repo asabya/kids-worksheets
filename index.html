@@ -7,22 +7,27 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Trace &amp; Write">
-  <meta name="theme-color" content="#fff7e8">
+  <meta name="theme-color" content="#d4b087">
   <meta name="description" content="Free ABC, 123 and Bengali alphabet handwriting worksheets for iPad and Apple Pencil: trace and write capital and small letters, English and Bengali numbers, and the Bengali বর্ণমালা.">
   <title>Trace &amp; Write · ABC and 123 handwriting worksheets</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preload" href="fonts/andika-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/andika-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <section id="home" hidden>
-    <header class="hero">
-      <h1>Trace <span>&amp;</span> Write <span class="pencil">✏️</span></h1>
-      <p>Pick a letter or a number, trace the dots with your Apple Pencil, then write it on your own.</p>
+    <header class="label">
+      <h1><span class="sr">Trace &amp; Write</span><svg id="title-ink" aria-hidden="true"></svg></h1>
+      <p>Trace the dots with your Apple Pencil, then write it on your own.</p>
+      <p class="stars" id="stars-total"></p>
     </header>
 
-    <div class="set">
+    <nav class="shelf" id="shelf" aria-label="Books"></nav>
+
+    <div class="set" id="set-upper">
       <div class="set-head">
         <h2><span class="chip chip-upper">ABC</span> Capital Letters</h2>
         <span class="count" id="count-upper"></span>
@@ -30,7 +35,7 @@
       <nav class="grid" id="grid-upper"></nav>
     </div>
 
-    <div class="set">
+    <div class="set" id="set-lower">
       <div class="set-head">
         <h2><span class="chip chip-lower">abc</span> Small Letters</h2>
         <span class="count" id="count-lower"></span>
@@ -38,7 +43,7 @@
       <nav class="grid" id="grid-lower"></nav>
     </div>
 
-    <div class="set">
+    <div class="set" id="set-en">
       <div class="set-head">
         <h2><span class="chip chip-en">123</span> Numbers <small>1 to 20</small></h2>
         <span class="count" id="count-en"></span>
@@ -46,7 +51,7 @@
       <nav class="grid" id="grid-en"></nav>
     </div>
 
-    <div class="set">
+    <div class="set" id="set-bn">
       <div class="set-head">
         <h2 lang="bn"><span class="chip chip-bn">১২৩</span> বাংলা সংখ্যা <small>১ থেকে ২০</small></h2>
         <span class="count" id="count-bn"></span>
@@ -54,7 +59,7 @@
       <nav class="grid" id="grid-bn"></nav>
     </div>
 
-    <div class="set">
+    <div class="set" id="set-sw">
       <div class="set-head">
         <h2 lang="bn"><span class="chip chip-sw">অআই</span> স্বরবর্ণ <small>১১টি বর্ণ</small></h2>
         <span class="count" id="count-sw"></span>
@@ -62,7 +67,7 @@
       <nav class="grid" id="grid-sw"></nav>
     </div>
 
-    <div class="set">
+    <div class="set" id="set-bj">
       <div class="set-head">
         <h2 lang="bn"><span class="chip chip-bj">কখগ</span> ব্যঞ্জনবর্ণ <small>৩৯টি বর্ণ</small></h2>
         <span class="count" id="count-bj"></span>
