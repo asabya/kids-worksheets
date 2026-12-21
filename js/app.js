@@ -39,6 +39,20 @@
     sw: { title: 'স্বরবর্ণ', count: BANGLA.vowels.length, label: (i) => BANGLA.vowels[i].ch, letters: BANGLA.vowels, accent: '#ea580c', tint: '#fff7ed', bengali: true },
     bj: { title: 'ব্যঞ্জনবর্ণ', count: BANGLA.consonants.length, label: (i) => BANGLA.consonants[i].ch, letters: BANGLA.consonants, accent: '#0891b2', tint: '#ecfeff', bengali: true },
   };
+  // Extra sets (js/lines.js, js/matching.js, js/drawing.js) push themselves
+  // onto window.EXTRA_SETS before this file runs. Each one is
+  //   { id, title, chip, accent, count, label(i), tile(i), build(svg, i, api),
+  //     fresh?, onInk?(strokes, svg, api) }
+  // id: lowercase letters only, used in the URL (#/<id>/<i>).
+  // tile(i): an Element (an <svg> is sized to fit) or a short string (emoji).
+  // build: draws page i into the page <svg> (PW x PH units) with `api` below.
+  // fresh: a new random page each time it opens; its writing is not saved,
+  //   and 🎲 in the toolbar makes another one.
+  // onInk: called after every stroke, undo, clear and page build, so a page
+  //   can react to what was drawn (e.g. tick a matched pair).
+  const EXTRAS = window.EXTRA_SETS || [];
+  for (const x of EXTRAS) MODES[x.id] = Object.assign({ extra: true }, x);
+
   const isNumbers = (mode) => mode === 'en' || mode === 'bn';
   const isAlphabet = (mode) => mode === 'sw' || mode === 'bj';
 
@@ -502,10 +516,52 @@
     bnText({ x: PW / 2, y: 1299, 'text-anchor': 'middle', 'font-size': 26, fill: '#374151', 'font-weight': 600 }, toBn(i + 1));
   }
 
+  // Helpers handed to extra sets (see EXTRAS above).
+  const shuffle = (a) => {
+    const b = a.slice();
+    for (let i = b.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [b[i], b[j]] = [b[j], b[i]];
+    }
+    return b;
+  };
+  const api = {
+    PW, PH, NS, el,
+    // English stroke font (A-Z, a-z, 0-9): drawText(parent, str, x, topY, scale,
+    // { color, sw, dotted?, dotGap? }); textWidth(str) is in glyph units.
+    drawText, textWidth, strokeOrder, startDots, orderBadge,
+    // Book-style writing row with its top at y (height ROW_H) and dotted text.
+    rowBox, traceRow, ROW_H, ROW_GAP, ROW_X, ROW_W, ROW_SCALE, DOTTED,
+    BN_FONT, toBn, LETTERS, WORDS, COUNT_EMOJI,
+    rand: Math.random,
+    randInt: (n) => Math.floor(Math.random() * n),
+    pick: (a) => a[Math.floor(Math.random() * a.length)],
+    shuffle,
+    // Grey "Title" at the top left, "Name ____" at the top right.
+    header(svg, title) {
+      el('text', { x: 40, y: 38, 'font-size': 24, fill: '#9ca3af', 'font-weight': 700 }, svg).textContent = title;
+      el('text', { x: 620, y: 38, 'font-size': 24, fill: '#9ca3af', 'font-weight': 700 }, svg).textContent = 'Name';
+      el('line', { x1: 690, x2: 960, y1: 40, y2: 40, stroke: '#d1d5db', 'stroke-width': 2 }, svg);
+    },
+    // Circled page number at the bottom centre.
+    pageNumber(svg, n) {
+      el('circle', { cx: PW / 2, cy: 1288, r: 22, fill: 'none', stroke: '#374151', 'stroke-width': 2.5 }, svg);
+      el('text', { x: PW / 2, y: 1297, 'text-anchor': 'middle', 'font-size': 24, fill: '#374151', 'font-weight': 600 }, svg).textContent = n;
+    },
+    emoji(svg, ch, x, y, size) {
+      const t = el('text', { x, y, 'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, svg);
+      t.textContent = ch;
+      return t;
+    },
+    toast: (msg) => toast(msg),
+    celebrate: () => celebrate(),
+  };
+
   function buildSheet(svg, mode, i) {
     svg.innerHTML = '';
     svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
     el('rect', { x: 0, y: 0, width: PW, height: PH, fill: '#fff' }, svg);
+    if (MODES[mode].build) { MODES[mode].build(svg, i, api); return; }
     if (isNumbers(mode)) { buildNumberSheet(svg, mode, i); return; }
     if (isAlphabet(mode)) { buildAlphabetSheet(svg, mode, i); return; }
 
@@ -637,7 +693,14 @@
     updateButtons();
   }
 
+  function inkChanged() {
+    const M = ink.mode && MODES[ink.mode];
+    if (M && M.onInk) M.onInk(ink.strokes, $('#page'), api);
+  }
+
   function save() {
+    inkChanged();
+    if (MODES[ink.mode].fresh) return; // a new page each time: nothing to keep
     const data = ink.strokes.map((s) => ({
       c: s.c, w: s.w,
       pts: s.pts.map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(p[2] * 100) / 100]),
@@ -783,6 +846,7 @@
     updateButtons();
     if (on) celebrate();
   });
+  $('#btn-new').addEventListener('click', () => showSheet(ink.mode, ink.index));
   const pageCount = () => MODES[ink.mode].count;
   $('#btn-prev').addEventListener('click', () => go(ink.mode, (ink.index + pageCount() - 1) % pageCount()));
   $('#btn-next').addEventListener('click', () => go(ink.mode, (ink.index + 1) % pageCount()));
@@ -848,7 +912,38 @@
     return svg;
   }
 
+  function extraTile(M, i) {
+    const t = M.tile(i);
+    if (typeof t !== 'string') return t;
+    const span = document.createElement('span');
+    span.className = 'tile-emoji';
+    span.textContent = t;
+    return span;
+  }
+
+  // A home section for each extra set, after the built-in ones.
+  function buildExtraSections() {
+    const box = $('#extra-sets');
+    if (box.childElementCount) return;
+    for (const M of EXTRAS) {
+      const set = document.createElement('div');
+      set.className = 'set';
+      set.style.setProperty('--accent', M.accent || '#6366f1');
+      set.innerHTML = `<div class="set-head"><h2><span class="chip chip-extra"></span> <span class="set-title"></span></h2>`
+        + `<span class="count" id="count-${M.id}"></span></div><nav class="grid grid-extra" id="grid-${M.id}"></nav>`;
+      set.querySelector('.chip').textContent = M.chip || '';
+      set.querySelector('.set-title').textContent = M.title;
+      if (M.subtitle) {
+        const sm = document.createElement('small');
+        sm.textContent = M.subtitle;
+        set.querySelector('h2').appendChild(sm);
+      }
+      box.appendChild(set);
+    }
+  }
+
   function buildHome() {
+    buildExtraSections();
     const done = doneSet();
     for (const mode of Object.keys(MODES)) {
       const grid = $(`#grid-${mode}`);
@@ -859,7 +954,8 @@
         a.className = 'tile';
         a.href = `#/${mode}/${i}`;
         a.setAttribute('aria-label', `${MODES[mode].title}: ${ch}`);
-        a.appendChild(isAlphabet(mode) ? bnTile(ch) : glyphTile(ch, isNumbers(mode)));
+        a.appendChild(MODES[mode].extra ? extraTile(MODES[mode], i)
+          : isAlphabet(mode) ? bnTile(ch) : glyphTile(ch, isNumbers(mode)));
         if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', '<span class="badge star">⭐</span>');
         else if (store.get(sheetKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
         grid.appendChild(a);
@@ -897,14 +993,17 @@
     ink.mode = mode;
     ink.index = i;
     ink.history = [];
-    ink.strokes = store.get(sheetKey(mode, i), []);
+    const M = MODES[mode];
+    ink.strokes = M.fresh ? [] : store.get(sheetKey(mode, i), []);
     active = null;
+    $('#btn-new').hidden = !M.fresh;
     const label = MODES[mode].label(i);
     $('#sheet-title').textContent = label;
     document.title = `${MODES[mode].title}: ${label} · Trace & Write`;
     buildSheet($('#page'), mode, i);
     fit();
     updateButtons();
+    inkChanged();
   }
 
   function showHome() {
@@ -917,8 +1016,8 @@
   }
 
   function route() {
-    const m = location.hash.match(/^#\/(upper|lower|en|bn|sw|bj)\/(\d+)$/);
-    if (m && +m[2] < MODES[m[1]].count) showSheet(m[1], +m[2]);
+    const m = location.hash.match(/^#\/([a-z]+)\/(\d+)$/);
+    if (m && MODES.hasOwnProperty(m[1]) && +m[2] < MODES[m[1]].count) showSheet(m[1], +m[2]);
     else showHome();
   }
 

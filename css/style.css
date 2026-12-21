@@ -102,6 +102,9 @@ button, .btn { font: inherit; }
 #grid-bn .tile { color: var(--bn); }
 #grid-sw .tile { color: var(--sw); }
 #grid-bj .tile { color: var(--bj); }
+.chip-extra { background: var(--accent); }
+.grid-extra .tile { color: var(--accent); }
+.tile-emoji { font-size: 46px; line-height: 1; }
 .tile svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
 .tile:active { transform: scale(.94); }
 @media (hover: hover) { .tile:hover { border-color: currentColor; } }
