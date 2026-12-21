@@ -47,12 +47,16 @@
   // tile(i): an Element (an <svg> is sized to fit) or a short string (emoji).
   // build: draws page i into the page <svg> (PW x PH units) with `api` below.
   // fresh: a new random page each time it opens; its writing is not saved,
-  //   and 🎲 in the toolbar makes another one.
+  //   and 🎲 in the toolbar makes another one. true, or fresh(i) per page.
   // onInk: called after every stroke, undo, clear and page build, so a page
   //   can react to what was drawn (e.g. tick a matched pair).
   const EXTRAS = window.EXTRA_SETS || [];
   for (const x of EXTRAS) MODES[x.id] = Object.assign({ extra: true }, x);
 
+  const isFresh = (mode, i) => {
+    const f = MODES[mode].fresh;
+    return typeof f === 'function' ? !!f(i) : !!f;
+  };
   const isNumbers = (mode) => mode === 'en' || mode === 'bn';
   const isAlphabet = (mode) => mode === 'sw' || mode === 'bj';
 
@@ -700,7 +704,7 @@
 
   function save() {
     inkChanged();
-    if (MODES[ink.mode].fresh) return; // a new page each time: nothing to keep
+    if (isFresh(ink.mode, ink.index)) return; // a new page each time: nothing to keep
     const data = ink.strokes.map((s) => ({
       c: s.c, w: s.w,
       pts: s.pts.map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10, Math.round(p[2] * 100) / 100]),
@@ -993,10 +997,10 @@
     ink.mode = mode;
     ink.index = i;
     ink.history = [];
-    const M = MODES[mode];
-    ink.strokes = M.fresh ? [] : store.get(sheetKey(mode, i), []);
+    const fresh = isFresh(mode, i);
+    ink.strokes = fresh ? [] : store.get(sheetKey(mode, i), []);
     active = null;
-    $('#btn-new').hidden = !M.fresh;
+    $('#btn-new').hidden = !fresh;
     const label = MODES[mode].label(i);
     $('#sheet-title').textContent = label;
     document.title = `${MODES[mode].title}: ${label} · Trace & Write`;
