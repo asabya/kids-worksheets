@@ -32,7 +32,7 @@ Siliguri Light (SIL Open Font License, `tools/OFL.txt`). `tools/bangla_glyphs.py
 rebuilds `js/bangla-glyphs.js`. The rishi picture for ঋষি is `img/rishi.svg`.
 Words and stroke starts are in `js/bangla.js`.
 
-There are also three more sets:
+There are also four more sets:
 
 - **Tracing Lines** (12 pages): standing, sleeping and slanting lines,
   zigzags, waves, rainbow and cup curves, castles, circles, loops, spirals and
@@ -46,6 +46,18 @@ There are also three more sets:
   colour, a dotted picture to trace and a box to draw in. The special drawing
   is Daisy the Piglet, an original character. 🎲 *Surprise me* picks a random
   drawing each time.
+- **Coloring** (20 pictures): Daisy the Piglet, apple, ball, bee, carrot,
+  cupcake, duck, elephant, dinosaur, Christmas tree, Easter egg, avocado,
+  butterfly, fish, house, car, rocket, ice cream, turtle and sun. The home
+  tiles show them coloured in.
+
+On a coloring page the Pencil becomes a crayon:
+
+- the outlines lie on top of the colour, so colouring never covers a line,
+- a stroke stays inside the shape it starts in (the page's lines are mapped
+  into areas when it opens, and each stroke is cut to its area),
+- twelve crayon colours, and a size button for a thin, middle or fat crayon,
+- 🪣 fills a whole shape with one tap; the 🧽 on a filled shape empties it.
 
 Kids write directly on the page. With an Apple Pencil:
 
@@ -96,6 +108,7 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/lines.js` | Tracing Lines pages |
 | `js/matching.js` | Matching pages, built anew each time, and the line checker |
 | `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |
+| `js/coloring.js` | Coloring pictures (the crayon itself is in `js/app.js`) |
 | `css/style.css` | Styles |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
 

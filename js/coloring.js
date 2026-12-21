@@ -1,0 +1,466 @@
+// Coloring: one big outline picture per page. The page sets `coloring: true`,
+// which makes js/app.js treat the Pencil as a crayon: the outlines sit on top
+// of the colour, every stroke stays inside the shape it starts in, there is a
+// crayon palette, three crayon sizes and a 🪣 to fill a shape with one tap.
+// Plugs into js/app.js through window.EXTRA_SETS (see the "Extra sets" note).
+(function () {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // Shape helpers. Every picture lives in a 0..200 box.
+  // ---------------------------------------------------------------------------
+
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const E = (cx, cy, rx, ry) =>
+    `M ${r1(cx - rx)} ${r1(cy)} A ${rx} ${ry} 0 1 0 ${r1(cx + rx)} ${r1(cy)} A ${rx} ${ry} 0 1 0 ${r1(cx - rx)} ${r1(cy)} Z`;
+  const C = (cx, cy, r) => E(cx, cy, r, r);
+  // Ellipse centred at (cx, cy), turned by deg degrees.
+  const RE = (cx, cy, rx, ry, deg) => {
+    const a = (deg * Math.PI) / 180;
+    const dx = rx * Math.cos(a);
+    const dy = rx * Math.sin(a);
+    return `M ${r1(cx - dx)} ${r1(cy - dy)} A ${rx} ${ry} ${r1(deg)} 1 0 ${r1(cx + dx)} ${r1(cy + dy)} `
+      + `A ${rx} ${ry} ${r1(deg)} 1 0 ${r1(cx - dx)} ${r1(cy - dy)} Z`;
+  };
+  // n petals (turned ellipses) around (cx, cy).
+  const petals = (cx, cy, n, dist, rx, ry, start) => {
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const deg = (start === undefined ? -90 : start) + (360 / n) * k;
+      const a = (deg * Math.PI) / 180;
+      out.push(RE(cx + dist * Math.cos(a), cy + dist * Math.sin(a), rx, ry, deg));
+    }
+    return out.join(' ');
+  };
+  // A star with n points, outer radius R and inner radius r.
+  const star = (cx, cy, R, r, n) => {
+    const pts = [];
+    const m = n || 5;
+    for (let k = 0; k < 2 * m; k++) {
+      const a = ((-90 + (180 / m) * k) * Math.PI) / 180;
+      const d = k % 2 ? r : R;
+      pts.push(`${r1(cx + d * Math.cos(a))} ${r1(cy + d * Math.sin(a))}`);
+    }
+    return `M ${pts.join(' L ')} Z`;
+  };
+  // Straight rays from radius a to radius b around (cx, cy).
+  const rays = (cx, cy, a, b, degs) => degs.map((deg) => {
+    const t = (deg * Math.PI) / 180;
+    return `M ${r1(cx + a * Math.cos(t))} ${r1(cy + a * Math.sin(t))} L ${r1(cx + b * Math.cos(t))} ${r1(cy + b * Math.sin(t))}`;
+  }).join(' ');
+  // Mirror an absolute path (M L H V C Q A Z) left-to-right across x = 100.
+  const mir = (d) => {
+    const tok = d.match(/[A-Za-z]|-?\d*\.?\d+/g);
+    const out = [];
+    let cmd = '';
+    let i = 0;
+    const num = () => +tok[i++];
+    while (i < tok.length) {
+      if (/[A-Za-z]/.test(tok[i])) {
+        cmd = tok[i++];
+        out.push(cmd);
+        if (cmd === 'Z') continue;
+      }
+      if (cmd === 'H') out.push(r1(200 - num()));
+      else if (cmd === 'V') out.push(num());
+      else if (cmd === 'A') {
+        const rx = num(), ry = num(), rot = num(), large = num(), sweep = num(), x = num(), y = num();
+        out.push(rx, ry, -rot, large, 1 - sweep, r1(200 - x), y);
+      } else {
+        const x = num();
+        const y = num();
+        out.push(r1(200 - x), y);
+      }
+    }
+    return out.join(' ');
+  };
+  const both = (d) => `${d} ${mir(d)}`;
+
+  // ---------------------------------------------------------------------------
+  // The pictures. A part is [d] (a line), [d, colour] (a closed shape; the
+  // colour is only a hint for the home tile) or [d, K] (solid black, such as
+  // eyes). Parts are listed back to front: a shape hides the lines of earlier
+  // parts that pass inside it, so every outline on the page bounds one area.
+  // ---------------------------------------------------------------------------
+
+  const K = 'K';
+  const RED = '#ef4444', ORANGE = '#fb923c', YELLOW = '#fde047', GREEN = '#4ade80', DKGREEN = '#16a34a',
+    BLUE = '#60a5fa', SKY = '#bae6fd', PURPLE = '#c084fc', PINK = '#f9a8d4', BROWN = '#b45309',
+    GREY = '#cbd5e1', CREAM = '#fef3c7';
+
+  const PICS = [
+    {
+      name: 'Daisy the Piglet', title: 'Daisy the Piglet', special: true,
+      parts: [
+        [both('M 60 132 Q 40 148 45 162 Q 52 167 58 158 Z'), PINK],
+        ['M 72 112 C 52 135 52 180 68 186 H 132 C 148 180 148 135 128 112 Z', PINK],
+        ['M 56.3 154 Q 100 162 143.7 154 C 146 170 142 182 132 186 H 68 C 58 182 54 170 56.3 154 Z', BLUE],
+        ['M 80 157.1 V 134 H 120 V 157.1 Q 100 162 80 157.1 Z', BLUE],
+        [both('M 80 134 L 74 114')],
+        [C(85, 139, 3), YELLOW], [C(115, 139, 3), YELLOW],
+        ['M 92 142 H 108 V 150 Q 100 154 92 150 Z', SKY],
+        [both('M 78 186 V 196 H 94 V 186 Z'), BROWN], [both('M 86 191 V 196')],
+        ['M 143 164 C 160 168 172 158 165 150 C 158 143 150 155 158 160 C 168 166 182 156 180 143'],
+        [both('M 64 46 C 56 27 44 18 37 22 C 28 30 23 45 28 57 C 36 59 46 59 54 57 Z'), PINK],
+        [E(100, 78, 52, 45), PINK],
+        [E(100, 93, 20, 14), '#f472b6'],
+        [E(93, 93, 3, 5), K], [E(107, 93, 3, 5), K],
+        [C(82, 68, 5.5), K], [C(118, 68, 5.5), K],
+        ['M 88 111 Q 100 120 112 111'],
+        [C(66, 98, 8), '#fb7185'], [C(134, 98, 8), '#fb7185'],
+        [petals(26, 86, 6, 12, 6.5, 4.5), '#fff'],
+        [C(26, 86, 5.5), YELLOW],
+      ],
+    },
+    {
+      name: 'Apple', title: 'the apple',
+      parts: [
+        ['M 98 64 C 98 48 102 34 110 22 L 117 26 C 109 38 105 50 105 66 Z', BROWN],
+        ['M 108 46 C 118 22 148 16 166 24 C 154 48 128 56 108 46 Z', GREEN],
+        ['M 113 43 Q 136 34 158 27'],
+        ['M 100 62 C 80 46 34 48 32 100 C 30 150 66 186 88 180 C 95 178 105 178 112 180 '
+          + 'C 134 186 170 150 168 100 C 166 48 120 46 100 62 Z', RED],
+        ['M 54 96 C 56 80 66 72 78 70'],
+      ],
+    },
+    {
+      name: 'Ball', title: 'the ball',
+      parts: [
+        [E(100, 192, 48, 6), GREY],
+        [C(100, 104, 76), YELLOW],
+        ['M 100 28 A 76 76 0 0 0 100 180 C 60 150 60 58 100 28 Z', RED],
+        ['M 100 28 A 76 76 0 0 1 100 180 C 140 150 140 58 100 28 Z', BLUE],
+        [C(100, 40, 9), '#fff'],
+        ['M 54 74 Q 60 62 70 56'],
+      ],
+    },
+    {
+      name: 'Bee', title: 'the bee',
+      parts: [
+        [E(94, 58, 18, 30), SKY], [E(124, 60, 18, 28), SKY],
+        ['M 157 104.6 L 180 112 L 157 119.4 Z', '#374151'],
+        [E(100, 112, 58, 40), YELLOW],
+        ['M 80 74.5 Q 72 112 80 149.5 A 58 40 0 0 0 96 151.9 Q 88 112 96 72.1 A 58 40 0 0 0 80 74.5 Z', '#374151'],
+        ['M 112 72.9 Q 104 112 112 151.1 A 58 40 0 0 0 128 147 Q 120 112 128 77 A 58 40 0 0 0 112 72.9 Z', '#374151'],
+        ['M 34 81 Q 28 62 18 56'], ['M 46 81 Q 50 60 60 52'],
+        [C(18, 54, 4.5), K], [C(61, 50, 4.5), K],
+        [C(40, 104, 24), YELLOW],
+        [C(33, 99, 4), K],
+        ['M 26 113 Q 33 119 41 115'],
+      ],
+    },
+    {
+      name: 'Carrot', title: 'the carrot',
+      parts: [
+        ['M 100 74 C 82 52 78 26 92 10 C 104 26 108 50 100 74 Z', DKGREEN],
+        ['M 92 74 C 66 62 50 40 56 22 C 76 30 90 50 92 74 Z', GREEN],
+        ['M 108 74 C 134 62 150 40 144 22 C 124 30 110 50 108 74 Z', GREEN],
+        ['M 100 192 C 88 160 64 98 66 78 C 68 62 132 62 134 78 C 136 98 112 160 100 192 Z', ORANGE],
+        ['M 74 100 L 90 102'], ['M 126 120 L 110 122'], ['M 84 142 L 97 144'], ['M 116 158 L 106 160'],
+      ],
+    },
+    {
+      name: 'Cupcake', title: 'the cupcake',
+      parts: [
+        ['M 46 120 L 62 188 H 138 L 154 120 Z', SKY],
+        ['M 72 120 L 80 188 M 100 120 V 188 M 128 120 L 120 188'],
+        [C(100, 36, 12), RED],
+        ['M 100 24 Q 104 12 114 7'],
+        ['M 40 122 C 26 120 26 96 44 92 C 40 66 66 56 80 64 C 84 40 116 40 120 64 C 134 56 160 66 156 92 '
+          + 'C 174 96 174 120 160 122 Q 150 132 140 122 Q 130 132 120 122 Q 110 132 100 122 Q 90 132 80 122 '
+          + 'Q 70 132 60 122 Q 50 132 40 122 Z', PINK],
+        [RE(66, 90, 7, 3, -30), YELLOW], [RE(96, 78, 7, 3, 20), BLUE], [RE(128, 84, 7, 3, -50), GREEN],
+        [RE(84, 104, 7, 3, 40), PURPLE], [RE(118, 108, 7, 3, -10), ORANGE], [RE(146, 104, 7, 3, 30), YELLOW],
+      ],
+    },
+    {
+      name: 'Duck', title: 'the duck',
+      parts: [
+        ['M 46 76 C 30 72 18 78 16 86 C 26 94 42 92 50 88 Z', ORANGE],
+        ['M 16 86 Q 32 84 46 84'],
+        ['M 44 134 C 44 112 60 104 82 108 C 102 112 118 118 140 108 C 150 104 158 98 164 90 '
+          + 'C 172 124 160 168 116 172 H 84 C 58 172 44 156 44 134 Z', YELLOW],
+        [C(72, 80, 28), YELLOW],
+        [C(66, 72, 4.5), K],
+        ['M 94 128 C 110 114 142 118 148 136 C 136 152 110 156 94 128 Z', '#fef08a'],
+        ['M 112 138 Q 124 140 136 136'],
+        ['M 14 184 Q 34 174 54 184 Q 74 194 94 184 Q 114 174 134 184 Q 154 194 174 184 Q 182 180 190 182'],
+      ],
+    },
+    {
+      name: 'Elephant', title: 'the elephant',
+      parts: [
+        ['M 74 130 V 182 Q 74 187 79 187 H 93 Q 98 187 98 182 V 130 Z', GREY],
+        ['M 138 130 V 182 Q 138 187 143 187 H 157 Q 162 187 162 182 V 130 Z', GREY],
+        ['M 172 110 Q 186 122 182 138'],
+        [E(118, 112, 56, 42), GREY],
+        ['M 38 100 C 30 126 26 150 16 164 C 12 172 22 178 28 170 C 42 152 52 128 58 108 Z', GREY],
+        [C(64, 84, 34), GREY],
+        ['M 76 58 C 104 44 124 70 114 102 C 106 124 84 124 76 110 Z', PINK],
+        [C(50, 76, 4.5), K],
+        ['M 79 182 V 187 M 86 182 V 187 M 143 182 V 187 M 150 182 V 187'],
+      ],
+    },
+    {
+      name: 'Dinosaur', title: 'the dinosaur',
+      parts: [
+        ['M 76 150 V 184 Q 76 188 80 188 H 92 Q 96 188 96 184 V 150 Z', GREEN],
+        ['M 126 150 V 184 Q 126 188 130 188 H 142 Q 146 188 146 184 V 150 Z', GREEN],
+        ['M 150 116 C 172 120 186 140 196 160 C 176 152 162 148 150 144 Z', GREEN],
+        ['M 88 104 L 98 82 L 108 100 Z', ORANGE], ['M 108 100 L 118 80 L 128 100 Z', ORANGE],
+        ['M 128 102 L 138 84 L 148 108 Z', ORANGE],
+        ['M 72 116 C 62 80 58 50 52 40 C 44 28 52 14 66 16 C 82 18 88 30 80 40 C 76 48 80 80 92 100 Z', GREEN],
+        [E(110, 130, 52, 34), GREEN],
+        [C(96, 124, 8), DKGREEN], [C(124, 136, 7), DKGREEN], [C(126, 112, 5), DKGREEN], [C(146, 128, 4), DKGREEN],
+        [C(66, 26, 3.5), K],
+        ['M 52 36 Q 58 40 64 37'],
+      ],
+    },
+    {
+      name: 'Christmas Tree', title: 'the Christmas tree',
+      parts: [
+        ['M 90 166 V 192 H 110 V 166 Z', BROWN],
+        ['M 100 96 L 164 168 Q 100 180 36 168 Z', DKGREEN],
+        ['M 100 64 L 148 124 Q 100 134 52 124 Z', DKGREEN],
+        ['M 100 32 L 132 84 Q 100 92 68 84 Z', DKGREEN],
+        [star(100, 26, 17, 7), YELLOW],
+        [C(72, 156, 6), RED], [C(126, 150, 6), BLUE], [C(100, 158, 6), YELLOW], [C(146, 160, 5), PURPLE],
+        [C(80, 116, 5.5), BLUE], [C(118, 112, 5.5), RED], [C(100, 102, 5), ORANGE],
+        [C(92, 74, 5), RED], [C(110, 66, 4.5), YELLOW],
+        ['M 130 178 H 160 V 196 H 130 Z', RED], ['M 145 178 V 196 M 130 187 H 160'],
+        ['M 40 180 H 68 V 196 H 40 Z', BLUE], ['M 54 180 V 196 M 40 188 H 68'],
+      ],
+    },
+    {
+      name: 'Easter Egg', title: 'the Easter egg',
+      parts: [
+        [E(100, 104, 58, 78), PINK],
+        ['M 42.9 90 L 57 78 L 71 90 L 85 78 L 100 90 L 115 78 L 129 90 L 143 78 L 157.1 90'],
+        ['M 45.3 130 Q 54.4 118 63.5 130 T 81.8 130 T 100 130 T 118.2 130 T 136.5 130 T 154.7 130'],
+        ['M 56.8 156 H 143.2'],
+        [C(70, 110, 6), YELLOW], [C(100, 110, 6), BLUE], [C(130, 110, 6), YELLOW],
+        [star(100, 52, 12, 5), YELLOW], [C(74, 60, 5), PURPLE], [C(126, 60, 5), PURPLE],
+        [C(86, 168, 4), GREEN], [C(114, 168, 4), GREEN],
+      ],
+    },
+    {
+      name: 'Avocado', title: 'the avocado',
+      parts: [
+        ['M 100 22 C 128 22 136 60 146 92 C 162 140 140 188 100 188 C 60 188 38 140 54 92 C 64 60 72 22 100 22 Z', DKGREEN],
+        ['M 100 34 C 120 34 126 66 134 94 C 148 136 130 176 100 176 C 70 176 52 136 66 94 C 74 66 80 34 100 34 Z', '#bef264'],
+        [C(100, 130, 26), BROWN],
+        [C(91, 126, 3.5), K], [C(109, 126, 3.5), K],
+        ['M 93 137 Q 100 143 107 137'],
+        ['M 84 116 Q 88 110 94 108'],
+      ],
+    },
+    {
+      name: 'Butterfly', title: 'the butterfly',
+      parts: [
+        [both('M 97 84 C 76 36 24 30 24 70 C 24 100 66 106 97 100 Z'), PURPLE],
+        [both('M 97 110 C 64 104 36 130 50 156 C 64 176 92 152 97 128 Z'), PINK],
+        [C(56, 70, 13), YELLOW], [C(144, 70, 13), YELLOW], [C(68, 140, 8), SKY], [C(132, 140, 8), SKY],
+        [both('M 96 50 Q 90 30 80 24')],
+        [C(80, 22, 4.5), K], [C(120, 22, 4.5), K],
+        [E(100, 110, 9, 42), '#78350f'],
+        [C(100, 58, 11), '#78350f'],
+      ],
+    },
+    {
+      name: 'Fish', title: 'the fish',
+      parts: [
+        ['M 144 100 L 184 64 Q 172 100 184 136 Z', ORANGE],
+        ['M 68 76 Q 94 26 126 80 Z', ORANGE],
+        ['M 84 132 Q 98 160 118 128 Z', ORANGE],
+        ['M 30 100 C 56 50 124 50 150 100 C 124 150 56 150 30 100 Z', YELLOW],
+        [C(58, 92, 10), '#fff'], [C(60, 92, 5), K],
+        ['M 36 110 Q 44 116 52 109'],
+        ['M 80 72 Q 94 100 80 128'],
+        ['M 106 66 Q 120 100 106 134'],
+        ['M 116 88 Q 124 92 116 98 M 116 104 Q 124 108 116 114 M 130 94 Q 138 100 130 106'],
+        [C(22, 58, 6), SKY], [C(14, 36, 8), SKY], [C(28, 14, 5), SKY],
+      ],
+    },
+    {
+      name: 'House', title: 'the house',
+      parts: [
+        ['M 128 72 V 34 H 146 V 82 Z', RED],
+        ['M 44 98 V 186 H 156 V 98 Z', YELLOW],
+        ['M 26 102 L 100 32 L 174 102 Z', RED],
+        [C(100, 76, 11), SKY], ['M 89 76 H 111 M 100 65 V 87'],
+        ['M 86 186 V 144 Q 86 130 100 130 Q 114 130 114 144 V 186 Z', BROWN],
+        [C(107, 160, 3), K],
+        ['M 56 114 H 78 V 136 H 56 Z', SKY], ['M 67 114 V 136 M 56 125 H 78'],
+        ['M 122 114 H 144 V 136 H 122 Z', SKY], ['M 133 114 V 136 M 122 125 H 144'],
+        [C(146, 22, 6), GREY], [C(158, 12, 8), GREY],
+        [C(28, 28, 12), YELLOW], [rays(28, 28, 17, 25, [0, 45, 90, 135, 180, 225, 270, 315])],
+        ['M 8 186 H 192'],
+      ],
+    },
+    {
+      name: 'Car', title: 'the car',
+      parts: [
+        ['M 25 140 H 42 A 20 20 0 0 1 82 140 H 118 A 20 20 0 0 1 158 140 H 178 V 117 '
+          + 'Q 178 105 166 105 H 150 L 130 75 H 72 L 52 105 H 36 Q 25 105 25 117 Z', RED],
+        [C(62, 142, 15), '#374151'], [C(138, 142, 15), '#374151'],
+        [C(62, 142, 6), GREY], [C(138, 142, 6), GREY],
+        ['M 62 101 L 76 82 H 97 V 101 Z', SKY], ['M 103 101 V 82 H 126 L 140 101 Z', SKY],
+        ['M 100 108 V 134 M 106 116 H 114'],
+        [C(170, 116, 5), YELLOW],
+        ['M 25 113 H 32 V 124 H 25'],
+        ['M 8 160 H 192'],
+      ],
+    },
+    {
+      name: 'Rocket', title: 'the rocket',
+      parts: [
+        ['M 84 140 Q 84 172 100 194 Q 116 172 116 140 Z', ORANGE],
+        ['M 92 140 Q 93 164 100 178 Q 107 164 108 140 Z', YELLOW],
+        [both('M 70 104 L 40 140 V 162 L 72 140 Z'), RED],
+        ['M 100 18 C 132 44 136 92 130 140 H 70 C 64 92 68 44 100 18 Z', '#e2e8f0'],
+        ['M 67.8 112 H 132.2'],
+        [C(100, 72, 17), RED],
+        [C(100, 72, 11), SKY],
+        [star(30, 40, 11, 5), YELLOW], [star(172, 60, 9, 4), YELLOW], [star(26, 178, 10, 4.5), YELLOW],
+        [C(32, 120, 4), YELLOW], [C(176, 116, 3), YELLOW],
+      ],
+    },
+    {
+      name: 'Ice Cream', title: 'the ice cream',
+      parts: [
+        ['M 66 104 L 100 192 L 134 104 Z', '#fbbf24'],
+        [both('M 80 104 L 110.5 164.9 M 100 104 L 119.2 142.4 M 120 104 L 127.9 119.8')],
+        [C(100, 40, 9), RED],
+        ['M 100 31 Q 104 18 116 12'],
+        ['M 64 106 C 48 104 48 80 64 74 C 60 38 140 38 136 74 C 152 80 152 104 136 106 '
+          + 'Q 130 118 120 106 Q 110 120 100 106 Q 90 120 80 106 Q 72 118 64 106 Z', PINK],
+        [RE(78, 72, 6, 2.5, -40), BLUE], [RE(104, 62, 6, 2.5, 20), YELLOW], [RE(122, 78, 6, 2.5, -40), GREEN],
+        [RE(92, 90, 6, 2.5, 30), PURPLE], [RE(116, 94, 6, 2.5, -20), ORANGE], [RE(66, 94, 6, 2.5, 50), YELLOW],
+      ],
+    },
+    {
+      name: 'Turtle', title: 'the turtle',
+      parts: [
+        [both('M 52 146 V 165 Q 52 170 57 170 H 72 Q 77 170 77 165 V 146 Z'), GREEN],
+        ['M 40 142 Q 20 144 12 156 Q 26 157 40 152 Z', GREEN],
+        ['M 156 132 C 166 104 198 104 196 124 C 194 142 176 146 160 146 Z', GREEN],
+        [C(182, 120, 4), K],
+        ['M 184 132 Q 190 135 194 129'],
+        ['M 34 150 C 40 70 160 70 166 150 Z', DKGREEN],
+        ['M 82 112 L 100 98 L 118 112 L 112 134 H 88 Z', '#86efac'],
+        ['M 82 112 L 54.2 103.6 M 118 112 L 145.8 103.6 M 88 134 L 76 150 M 112 134 L 124 150 M 100 98 V 85.6'],
+      ],
+    },
+    {
+      name: 'Sun', title: 'the sun',
+      parts: [
+        [star(100, 100, 92, 58, 12), ORANGE],
+        [C(100, 100, 52), YELLOW],
+        [C(82, 90, 6), K], [C(118, 90, 6), K],
+        ['M 76 112 Q 100 136 124 112'],
+        [C(70, 110, 8), '#fca5a5'], [C(130, 110, 8), '#fca5a5'],
+      ],
+    },
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Drawing
+  // ---------------------------------------------------------------------------
+
+  const INK = '#1f2937';
+  const ACCENT = '#8b5cf6';
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function mk(tag, attrs, parent) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // The outline page: no fills (the colour goes under the page), and each
+  // part masked by the shapes in front of it, so hidden lines stay hidden.
+  function drawOutline(parent, P) {
+    const g = mk('g', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+    const defs = mk('defs', {}, g);
+    const parts = P.parts;
+    const shape = (p) => !!p[1];
+    // Mask j hides everything inside the shapes from part j on.
+    const masks = {};
+    const maskFrom = (j) => {
+      if (masks[j]) return masks[j];
+      const id = `cm-${j}`;
+      const m = mk('mask', { id, maskUnits: 'userSpaceOnUse', x: -60, y: -60, width: 320, height: 320 }, defs);
+      mk('rect', { x: -60, y: -60, width: 320, height: 320, fill: '#fff' }, m);
+      for (let k = j; k < parts.length; k++) if (shape(parts[k])) mk('path', { d: parts[k][0], fill: '#000' }, m);
+      masks[j] = `url(#${id})`;
+      return masks[j];
+    };
+    parts.forEach((p, k) => {
+      const a = { d: p[0], fill: p[1] === K ? INK : 'none', stroke: INK };
+      const next = parts.findIndex((q, j) => j > k && shape(q));
+      if (next > 0) a.mask = maskFrom(next);
+      mk('path', a, g);
+    });
+    return g;
+  }
+
+  // Scales the picture to fill the box, keeping its outlines sw thick.
+  function fitInto(g, box, sw) {
+    let b = { x: 0, y: 0, width: 200, height: 200 };
+    try {
+      const bb = g.getBBox();
+      if (bb.width > 1 && bb.height > 1) b = bb;
+    } catch (_) { /* not rendered: use the whole 0..200 box */ }
+    const pad = 70;
+    const s = Math.min((box.w - 2 * pad) / b.width, (box.h - 2 * pad) / b.height, 5.6);
+    const x = box.x + box.w / 2 - (b.x + b.width / 2) * s;
+    const y = box.y + box.h / 2 - (b.y + b.height / 2) * s;
+    g.setAttribute('transform', `translate(${r1(x)} ${r1(y)}) scale(${Math.round(s * 1000) / 1000})`);
+    g.setAttribute('stroke-width', Math.round((sw / s) * 100) / 100);
+  }
+
+  // The home tile: the same picture with its hint colours, back to front.
+  function tileSvg(P) {
+    const svg = mk('svg', { viewBox: '-6 -6 212 212' });
+    for (const p of P.parts) {
+      mk('path', {
+        d: p[0], fill: p[1] === K ? INK : p[1] || 'none', stroke: INK, 'stroke-width': 5,
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      }, svg);
+    }
+    if (P.special) mk('text', { x: -10, y: 28, 'font-size': 44 }, svg).textContent = '⭐';
+    return svg;
+  }
+
+  function buildPage(svg, api, P, n) {
+    const { el } = api;
+    api.header(svg, 'Coloring');
+    const title = `Color ${P.title}!`;
+    const fs = Math.min(52, Math.floor(920 / (title.length * 0.56)));
+    el('text', { x: 40, y: 118, 'font-size': fs, 'font-weight': 800, fill: INK }, svg).textContent = title;
+    if (P.special) {
+      const w = 200;
+      const x = 960 - w;
+      el('path', { d: `M ${x} 74 H ${x + w} L ${x + w - 18} 100 L ${x + w} 126 H ${x} L ${x + 18} 100 Z`, fill: '#f59e0b' }, svg);
+      el('text', { x: x + w / 2 - 4, y: 110, 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 800, fill: '#fff' }, svg)
+        .textContent = '⭐ Special!';
+    }
+    const box = { x: 40, y: 150, w: 920, h: 1086 };
+    el('rect', { x: box.x, y: box.y, width: box.w, height: box.h, rx: 28, fill: 'none', stroke: '#ddd6fe', 'stroke-width': 5 }, svg);
+    fitInto(drawOutline(svg, P), box, 6.5);
+    api.pageNumber(svg, n);
+  }
+
+  (window.EXTRA_SETS = window.EXTRA_SETS || []).push({
+    id: 'color',
+    title: 'Coloring',
+    chip: '🎨',
+    accent: ACCENT,
+    subtitle: 'Your crayon stays inside the lines',
+    coloring: true,
+    count: PICS.length,
+    label: (i) => PICS[i].name,
+    tile: (i) => tileSvg(PICS[i]),
+    build: (svg, i, api) => buildPage(svg, api, PICS[i], i + 1),
+  });
+})();
