@@ -134,7 +134,7 @@ button, .btn { font: inherit; }
 /* The shelf: one exercise book for each set. */
 .shelf {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 18px 14px;
   margin: 0 0 34px;
 }

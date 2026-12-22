@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pencil test</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  iframe { border: 0; width: 100vw; height: 100vh; display: block; }
+  #log { position: fixed; left: 0; bottom: 0; margin: 0; font: 12px monospace; background: #fffc; }
+</style>
+<iframe id="app"></iframe>
+<pre id="log"></pre>
+<script>
+/*
+ * Drives the app with a pretend Apple Pencil. Serve the repository root, then
+ * open tools/pen-test.html?script=<url of a test script, same origin>.
+ * The script calls penTest(async (t) => { ... }) with these helpers:
+ *   await t.open('maze/0')      open a page (again: a new random one)
+ *   await t.stroke([[x, y]..])  one Pencil stroke, in page units (1000 x 1333)
+ *   await t.click('#btn-undo')  press a toolbar button
+ *   t.svg(), t.doc()            the page <svg>, the app's document
+ *   t.celebrated()              was there confetti since the last call?
+ *   t.check(name, ok), t.log(s), await t.wait(ms)
+ * Results are in #log, which ends with "DONE: n failed".
+ */
+const frame = document.getElementById('app');
+const out = document.getElementById('log');
+let failed = 0;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const doc = () => frame.contentDocument;
+const log = (s) => { out.textContent += s + '\n'; };
+const t = {
+  wait, doc, log,
+  svg: () => doc().querySelector('#page'),
+  check(name, ok) { if (!ok) failed++; log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); },
+  async open(page) {
+    await new Promise((r) => {
+      frame.onload = r;
+      frame.src = `../index.html?t=${Math.random()}#/${page}`;
+    });
+    frame.contentWindow.addEventListener('error', (e) => t.check(`script error: ${e.message}`, false));
+    await wait(400);
+  },
+  async stroke(pts) {
+    const ink = doc().querySelector('#ink');
+    const r = ink.getBoundingClientRect();
+    const send = (type, p) => ink.dispatchEvent(new frame.contentWindow.PointerEvent(type, {
+      pointerId: 7, pointerType: 'pen', isPrimary: true, bubbles: true, cancelable: true, pressure: 0.5,
+      clientX: r.left + p[0] / 1000 * r.width, clientY: r.top + p[1] / 1333 * r.height,
+    }));
+    send('pointerdown', pts[0]);
+    for (const p of pts.slice(1)) send('pointermove', p);
+    send('pointerup', pts[pts.length - 1]);
+    await wait(20);
+  },
+  async click(sel) { doc().querySelector(sel).click(); await wait(100); },
+  celebrated() {
+    const c = doc().querySelector('#confetti');
+    const yes = c.childElementCount > 0;
+    c.innerHTML = '';
+    return yes;
+  },
+};
+window.penTest = async (run) => {
+  try { await run(t); } catch (e) { t.check(`test stopped: ${e.stack || e}`, false); }
+  log(`DONE: ${failed} failed`);
+};
+const s = document.createElement('script');
+s.src = new URLSearchParams(location.search).get('script');
+s.onerror = () => { failed++; log('FAIL no test script\nDONE: 1 failed'); };
+document.body.appendChild(s);
+</script>

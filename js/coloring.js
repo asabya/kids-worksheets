@@ -22,16 +22,6 @@
     return `M ${r1(cx - dx)} ${r1(cy - dy)} A ${rx} ${ry} ${r1(deg)} 1 0 ${r1(cx + dx)} ${r1(cy + dy)} `
       + `A ${rx} ${ry} ${r1(deg)} 1 0 ${r1(cx - dx)} ${r1(cy - dy)} Z`;
   };
-  // n petals (turned ellipses) around (cx, cy).
-  const petals = (cx, cy, n, dist, rx, ry, start) => {
-    const out = [];
-    for (let k = 0; k < n; k++) {
-      const deg = (start === undefined ? -90 : start) + (360 / n) * k;
-      const a = (deg * Math.PI) / 180;
-      out.push(RE(cx + dist * Math.cos(a), cy + dist * Math.sin(a), rx, ry, deg));
-    }
-    return out.join(' ');
-  };
   // A star with n points, outer radius R and inner radius r.
   const star = (cx, cy, R, r, n) => {
     const pts = [];
@@ -75,6 +65,20 @@
     return out.join(' ');
   };
   const both = (d) => `${d} ${mir(d)}`;
+  // Daisy's flower: n petals of radius R around (cx, cy), as one outline.
+  const bloom = (cx, cy, n, R) => {
+    const h = Math.PI / n;
+    const a = R * 0.64;
+    const at = (t) => `${r1(cx + a * Math.sin(t))} ${r1(cy - a * Math.cos(t))}`;
+    let d = `M ${at(-h)}`;
+    for (let k = 0; k < n; k++) {
+      d += ` A ${r1(a * Math.sin(h))} ${r1(R - a * Math.cos(h))} ${r1((360 / n) * k)} 0 1 ${at((2 * k + 1) * h)}`;
+    }
+    return `${d} Z`;
+  };
+  // Daisy's eye: an oval with a round hole for the sparkle.
+  const eye = (cx, cy, r) => `${E(cx, cy, 7, 9)} `
+    + `M ${r1(cx + 1.6 - r)} ${cy - 2.8} a ${r} ${r} 0 1 1 ${2 * r} 0 a ${r} ${r} 0 1 1 ${-2 * r} 0 Z`;
 
   // ---------------------------------------------------------------------------
   // The pictures. A part is [d] (a line), [d, colour] (a closed shape; the
@@ -92,24 +96,26 @@
     {
       name: 'Daisy the Piglet', title: 'Daisy the Piglet', special: true,
       parts: [
-        [both('M 60 132 Q 40 148 45 162 Q 52 167 58 158 Z'), PINK],
-        ['M 72 112 C 52 135 52 180 68 186 H 132 C 148 180 148 135 128 112 Z', PINK],
-        ['M 56.3 154 Q 100 162 143.7 154 C 146 170 142 182 132 186 H 68 C 58 182 54 170 56.3 154 Z', BLUE],
-        ['M 80 157.1 V 134 H 120 V 157.1 Q 100 162 80 157.1 Z', BLUE],
-        [both('M 80 134 L 74 114')],
-        [C(85, 139, 3), YELLOW], [C(115, 139, 3), YELLOW],
-        ['M 92 142 H 108 V 150 Q 100 154 92 150 Z', SKY],
-        [both('M 78 186 V 196 H 94 V 186 Z'), BROWN], [both('M 86 191 V 196')],
-        ['M 143 164 C 160 168 172 158 165 150 C 158 143 150 155 158 160 C 168 166 182 156 180 143'],
-        [both('M 64 46 C 56 27 44 18 37 22 C 28 30 23 45 28 57 C 36 59 46 59 54 57 Z'), PINK],
-        [E(100, 78, 52, 45), PINK],
-        [E(100, 93, 20, 14), '#f472b6'],
-        [E(93, 93, 3, 5), K], [E(107, 93, 3, 5), K],
-        [C(82, 68, 5.5), K], [C(118, 68, 5.5), K],
-        ['M 88 111 Q 100 120 112 111'],
-        [C(66, 98, 8), '#fb7185'], [C(134, 98, 8), '#fb7185'],
-        [petals(26, 86, 6, 12, 6.5, 4.5), '#fff'],
-        [C(26, 86, 5.5), YELLOW],
+        ['M 134 168 C 156 184 186 178 184 162 C 182 150 166 152 168 163 C 169 169 177 168 177 163'],
+        ['M 72 120 C 54 121 45 112 39 101 C 36 93 28 92 26 98 C 19 96 14 102 17 110 C 23 126 40 142 66 143 Z', PINK],
+        ['M 128 120 C 151 126 163 140 163 153 C 163 161 156 164 152 159 C 147 162 142 158 136 146 Z', PINK],
+        [both('M 66 176 V 185 C 56 184 50 198 58 198 H 93 V 176 Z'), GREEN],
+        ['M 74 106 C 62 122 58 136 59 149 L 64 160 H 136 L 141 149 C 142 136 138 122 126 106 Z', PINK],
+        [both('M 77 106 L 80 134 H 89 L 86 106 Z'), BLUE],
+        ['M 59 149 Q 77 150 80 131 H 120 Q 123 150 141 149 C 142 160 140 171 137 181 H 105 '
+          + 'Q 105 173 100 173 Q 95 173 95 181 H 63 C 60 171 58 160 59 149 Z', BLUE],
+        ['M 82 145 H 118 V 159 Q 118 168 109 168 H 91 Q 82 168 82 159 Z', SKY],
+        [bloom(100, 156, 6, 9.5), '#fff'],
+        ['M 78 34 C 62 10 38 6 26 18 C 12 32 14 54 24 67 C 32 66 42 60 54 48 Z', PINK],
+        ['M 149 26 L 166 16 C 187 28 186 54 176 67 C 168 66 158 60 146 48 Z', PINK],
+        [E(100, 70, 56, 47), PINK],
+        [C(62, 85, 8.5), '#fb7185'], [C(138, 85, 8.5), '#fb7185'],
+        [E(100, 83, 17, 12), '#f472b6'],
+        [E(94, 83, 2, 3.5), K], [E(106, 83, 2, 3.5), K],
+        [eye(78, 64, 3.8), K], [eye(122, 64, 3.8), K],
+        ['M 87 100 Q 100 104 113 100 Q 111 112 100 112 Q 89 112 87 100 Z', RED],
+        [bloom(147.5, 27.5, 7, 18), '#fff'],
+        [C(147.5, 27.5, 6), YELLOW],
       ],
     },
     {
