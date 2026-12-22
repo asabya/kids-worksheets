@@ -83,6 +83,8 @@ The last five are new each time they open, like Matching, and 🎲 makes another
 
 On a coloring page the pen (or finger) becomes a crayon:
 
+- a small coloured picture in the top right corner shows one way to colour it,
+  using only colours from the crayon box,
 - the outlines lie on top of the colour, so colouring never covers a line,
 - a stroke stays inside the shape it starts in (the page's lines are mapped
   into areas when it opens, and each stroke is cut to its area),

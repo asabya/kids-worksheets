@@ -57,7 +57,8 @@
   //   background) and sits on top of the ink, every stroke stays inside the
   //   area it starts in, and the toolbar has crayons, sizes and a 🪣 fill.
   //   Mark labels printed inside an area with data-no-area, so that they are
-  //   not taken for outlines.
+  //   not taken for outlines, and a picture that is only to look at with
+  //   data-no-ink, so that nothing starts on it.
   const EXTRAS = window.EXTRA_SETS || [];
   for (const x of EXTRAS) MODES[x.id] = Object.assign({ extra: true }, x);
 
@@ -1049,6 +1050,12 @@
     if (ink.strokes.length !== before) redraw();
   }
 
+  // Is the pointer on a part of the page that is only to look at?
+  const onNoInk = (e) => [...document.querySelectorAll('#page [data-no-ink]')].some((n) => {
+    const r = n.getBoundingClientRect();
+    return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  });
+
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'pen' && !penSeen) {
       penSeen = true;
@@ -1061,6 +1068,7 @@
     SHOW_ME.stop();
     const coloring = isColoring();
     if (coloring && !areas.ready) return; // the areas are still being worked out
+    if (onNoInk(e)) return;
     const pt = toPage(e);
     if (coloring && ink.tool === 'fill') {
       const s = { c: ink.crayon, w: 0, f: 1, pts: [[pt[0], pt[1], 0.5]] };
