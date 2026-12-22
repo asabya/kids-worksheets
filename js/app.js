@@ -65,6 +65,13 @@
   const isNumbers = (mode) => mode === 'en' || mode === 'bn';
   const isAlphabet = (mode) => mode === 'sw' || mode === 'bj';
 
+  // Phones show one big letter or number at a time instead of the worksheet,
+  // unless the child switched back (remembered). The shorter side decides, so
+  // turning the phone changes nothing. Tablets always get the worksheet.
+  const PHONE = 600;
+  const hasBig = (mode) => !MODES[mode].extra && Math.min(innerWidth, innerHeight) < PHONE;
+  const showsBig = (mode) => hasBig(mode) && store.get('bigLetters', true);
+
   // Worksheet page in its own units (portrait, roughly the iPad's 3:4 shape).
   const PW = 1000;
   const PH = 1333;
@@ -111,6 +118,7 @@
     },
   };
   const sheetKey = (mode, i) => `ink:${mode}:${i}`;
+  const bigKey = (mode, i) => `big:${mode}:${i}`; // writing on the big letter page
   const doneSet = () => new Set(store.get('done', []));
   function setDone(id, on) {
     const s = doneSet();
@@ -405,8 +413,9 @@
 
   // Stroke numbers for the model letter. A number goes just before its
   // stroke's start; when that spot is taken by an earlier number or arrow it
-  // swings round the start point to the nearest free spot.
-  function letterOrder(parent, strokes, x, y, s) {
+  // swings round the start point to the nearest free spot. `nums` are the
+  // numbers to show (1, 2, 3... if left out).
+  function letterOrder(parent, strokes, x, y, s, nums) {
     const grp = el('g', { class: 'order' }, parent);
     const DIST = 26;
     const marks = strokes.map((st) => {
@@ -414,13 +423,17 @@
       let dx = dot ? 1 : st[2] - st[0];
       let dy = dot ? 0 : st[3] - st[1];
       const m = Math.hypot(dx, dy) || 1;
-      return { dot, dx: dx / m, dy: dy / m, X: x + st[0] * s, Y: y + st[1] * s };
+      return { dot, dx: dx / m, dy: dy / m, X: x + st[0] * s, Y: y + st[1] * s, dist: DIST };
+    });
+    // Two strokes from one point (A, M, N): the second arrow stands further on.
+    marks.forEach((k, n) => {
+      if (marks.slice(0, n).some((j) => Math.hypot(j.X - k.X, j.Y - k.Y) < 1)) k.dist += 16;
     });
     // Start dots and arrowheads first, then the numbers around them.
     const taken = []; // [x, y, clearance]
     for (const k of marks) {
       taken.push([k.X, k.Y, 20]);
-      if (!k.dot) taken.push([k.X + k.dx * DIST, k.Y + k.dy * DIST, 22]);
+      if (!k.dot) taken.push([k.X + k.dx * k.dist, k.Y + k.dy * k.dist, 22]);
     }
     const free = (p) => taken.every(([tx, ty, r]) => Math.hypot(p[0] - tx, p[1] - ty) >= r);
     marks.forEach((k, n) => {
@@ -436,7 +449,7 @@
       }
       at = at || [k.X - k.dx * DIST, k.Y - k.dy * DIST];
       taken.push([at[0], at[1], 30]);
-      orderBadge(grp, k.X, k.Y, k.dx, k.dy, n + 1, { dot: k.dot, dist: DIST, ring: '#fff', at });
+      orderBadge(grp, k.X, k.Y, k.dx, k.dy, nums ? nums[n] : n + 1, { dot: k.dot, dist: k.dist, ring: '#fff', at });
     });
   }
 
@@ -530,6 +543,58 @@
     bnText({ x: PW / 2, y: 1299, 'text-anchor': 'middle', 'font-size': 26, fill: '#374151', 'font-weight': 600 }, toBn(i + 1));
   }
 
+  // ---------------------------------------------------------------------------
+  // Big letter page (phones)
+  // ---------------------------------------------------------------------------
+
+  // One letter or number to trace with a finger, as large as the page allows.
+  // Everything is drawn BIG times larger than on a worksheet, so that the
+  // dots, stroke numbers and arrows are easy to see on a small screen too.
+  const BIG = 2.5;
+  const BIG_MARGIN = 50; // room for the stroke numbers around the letter
+  const BIG_INK = 26; // a finger-wide line, in page units
+
+  function buildBigSheet(svg, mode, i) {
+    const grp = el('g', { transform: `scale(${BIG})` }, svg);
+    const W = PW / BIG;
+    const H = PH / BIG;
+    const text = MODES[mode].label(i);
+    const draw = (x, y, s, o) => (isAlphabet(mode)
+      ? bnLetter(grp, BN_STROKES[text], x, y, s, o)
+      : drawText(grp, text, x, y, s, o));
+
+    // Measure the letter, then size and centre it.
+    const trial = el('g', {}, grp);
+    const d = isAlphabet(mode) ? [{ d: BN_STROKES[text].d, ox: 0 }] : layoutText(text).items;
+    for (const it of d) el('path', { d: it.d, transform: `translate(${it.ox} 0)` }, trial);
+    const b = trial.getBBox();
+    trial.remove();
+    const s = Math.min((W - 2 * BIG_MARGIN) / b.width, (H - 2 * BIG_MARGIN) / b.height);
+    const x = W / 2 - (b.x + b.width / 2) * s;
+    const y = H / 2 - (b.y + b.height / 2) * s;
+
+    // The same letter lines as on the worksheet.
+    if (isAlphabet(mode)) bnGuides(grp, 0, W, y, s);
+    else if (!isNumbers(mode)) {
+      for (const [gy, c] of [[0, '#e8915f'], [50, '#7cc0e0'], [100, '#7cc0e0'], [150, '#e8915f']]) {
+        el('line', { x1: 0, x2: W, y1: y + gy * s, y2: y + gy * s, stroke: c, 'stroke-width': 1.6 }, grp);
+      }
+    }
+
+    // A wide pale letter with dots along its middle, then the stroke order.
+    draw(x, y, s, { color: '#e5e7eb', sw: Math.min(20, 7 * s) });
+    const paths = draw(x, y, s, DOTTED);
+    if (isAlphabet(mode)) { letterOrder(grp, MODES[mode].letters[i].strokes, x, y, s); return; }
+    const starts = paths.map((p) => {
+      const a = p.el.getPointAtLength(0);
+      const c = p.el.getPointAtLength(8 / s);
+      const start = [p.ox + a.x, a.y];
+      return p.el.getTotalLength() < 1 ? start : [...start, p.ox + c.x, c.y]; // a dot has no arrow
+    });
+    // In 10 to 20 each digit starts again at 1, as on the worksheet.
+    letterOrder(grp, starts, x, y, s, paths.map((p) => p.n));
+  }
+
   // Helpers handed to extra sets (see EXTRAS above).
   const shuffle = (a) => {
     const b = a.slice();
@@ -571,12 +636,13 @@
     celebrate: () => celebrate(),
   };
 
-  function buildSheet(svg, mode, i) {
+  function buildSheet(svg, mode, i, big) {
     svg.innerHTML = '';
     svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
     // A coloring page lies over the ink, so it must be see-through.
     if (!MODES[mode].coloring) el('rect', { x: 0, y: 0, width: PW, height: PH, fill: '#fff' }, svg);
     if (MODES[mode].build) { MODES[mode].build(svg, i, api); return; }
+    if (big) { buildBigSheet(svg, mode, i); return; }
     if (isNumbers(mode)) { buildNumberSheet(svg, mode, i); return; }
     if (isAlphabet(mode)) { buildAlphabetSheet(svg, mode, i); return; }
 
@@ -604,7 +670,7 @@
   // ---------------------------------------------------------------------------
 
   const ink = {
-    mode: null, index: 0,
+    mode: null, index: 0, big: false, // big: the big letter page is open
     strokes: [], history: [],
     color: INK_COLORS[0], tool: 'pen', width: 6,
     crayon: CRAYONS[0], size: Math.min(2, Math.max(0, store.get('crayonSize', 1) | 0)),
@@ -624,6 +690,7 @@
 
   const allowFinger = () => (fingerDraws == null ? !penSeen : fingerDraws);
   const isColoring = () => !!(ink.mode && MODES[ink.mode].coloring);
+  const inkKey = () => (ink.big ? bigKey : sheetKey)(ink.mode, ink.index);
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const widthAt = (s, p) => s.w * (0.45 + 1.1 * p) * k;
 
@@ -930,8 +997,8 @@
       if (s.f) o.f = 1;
       return o;
     });
-    if (data.length) store.set(sheetKey(ink.mode, ink.index), data);
-    else store.remove(sheetKey(ink.mode, ink.index));
+    if (data.length) store.set(inkKey(), data);
+    else store.remove(inkKey());
   }
 
   function distToSeg(p, a, b) {
@@ -945,7 +1012,7 @@
 
   // Kid-friendly eraser: touching a stroke removes the whole stroke.
   function eraseAt(pt) {
-    const R = 16;
+    const R = ink.big ? 30 : 16;
     const before = ink.strokes.length;
     const here = isColoring() ? areaAt(pt) : 0;
     ink.strokes = ink.strokes.filter((s) => {
@@ -986,7 +1053,7 @@
     } else {
       const s = coloring
         ? { c: ink.crayon, w: CRAYON_SIZES[ink.size], pts: [[pt[0], pt[1], pressureOf(e)]] }
-        : { c: ink.color, w: ink.width, pts: [[pt[0], pt[1], pressureOf(e)]] };
+        : { c: ink.color, w: ink.big ? BIG_INK : ink.width, pts: [[pt[0], pt[1], pressureOf(e)]] };
       active = { id: e.pointerId, stroke: s };
       drawDot(s);
     }
@@ -1108,6 +1175,11 @@
     updateButtons();
     if (on) celebrate();
   });
+  $('#btn-big').addEventListener('click', () => {
+    store.set('bigLetters', !ink.big);
+    showSheet(ink.mode, ink.index);
+    toast(!ink.big ? 'The whole page 📝' : isNumbers(ink.mode) ? 'One big number 🔍' : 'One big letter 🔍');
+  });
   $('#btn-new').addEventListener('click', () => showSheet(ink.mode, ink.index));
   const pageCount = () => MODES[ink.mode].count;
   $('#btn-prev').addEventListener('click', () => go(ink.mode, (ink.index + pageCount() - 1) % pageCount()));
@@ -1128,6 +1200,11 @@
     $('#btn-undo').disabled = !ink.history.length;
     $('#btn-finger').classList.toggle('on', allowFinger());
     $('#btn-finger').title = allowFinger() ? 'Fingers can draw (tap for pen only)' : 'Pen only (tap to let fingers draw)';
+    // The button shows what a tap opens.
+    const other = ink.big ? 'Whole page' : isNumbers(ink.mode) ? 'One big number' : 'One big letter';
+    $('#btn-big').textContent = ink.big ? '📝' : '🔍';
+    $('#btn-big').title = other;
+    $('#btn-big').setAttribute('aria-label', other);
     const done = ink.mode && doneSet().has(`${ink.mode}:${ink.index}`);
     $('#btn-done').classList.toggle('on', !!done);
   }
@@ -1312,7 +1389,7 @@
         a.appendChild(MODES[mode].extra ? extraTile(MODES[mode], i)
           : isAlphabet(mode) ? bnTile(ch) : glyphTile(ch, isNumbers(mode)));
         if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', `<span class="badge star">${STAR}</span>`);
-        else if (store.get(sheetKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
+        else if (store.get(sheetKey(mode, i), null) || store.get(bigKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
         grid.appendChild(a);
       }
       let n = 0;
@@ -1351,11 +1428,13 @@
     $('#sheet').hidden = false;
     ink.mode = mode;
     ink.index = i;
+    ink.big = showsBig(mode);
     ink.history = [];
     const fresh = isFresh(mode, i);
-    ink.strokes = fresh ? [] : store.get(sheetKey(mode, i), []);
+    ink.strokes = fresh ? [] : store.get(inkKey(), []);
     active = null;
     $('#btn-new').hidden = !fresh;
+    $('#btn-big').hidden = !hasBig(mode);
     const coloring = !!MODES[mode].coloring;
     buildPalette(coloring);
     $('#btn-fill').hidden = !coloring;
@@ -1366,7 +1445,7 @@
     const label = MODES[mode].label(i);
     $('#sheet-title').textContent = label;
     document.title = `${MODES[mode].title}: ${label} · Trace & Write`;
-    buildSheet($('#page'), mode, i);
+    buildSheet($('#page'), mode, i, ink.big);
     areas.job++; // forget the last page's areas
     areas.lab = null;
     if (coloring) mapAreas($('#page'));
@@ -1395,7 +1474,14 @@
   }
 
   window.addEventListener('hashchange', route);
-  window.addEventListener('resize', () => { if (ink.mode) fit(); });
+  window.addEventListener('resize', () => {
+    if (!ink.mode) return;
+    // A window that grew or shrank past phone size (a folding phone, split
+    // screen) swaps the page, but never in the middle of a stroke or a print.
+    const swap = $('#btn-big').hidden === hasBig(ink.mode);
+    if (swap && !active && !matchMedia('print').matches) showSheet(ink.mode, ink.index);
+    else fit();
+  });
   setupCounter();
   route();
 })();

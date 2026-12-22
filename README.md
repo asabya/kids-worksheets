@@ -25,6 +25,13 @@ Each Bengali alphabet page has:
 - a grid of boxes: one model, dotted letters to write over, then blank boxes,
 - the picture word to write over, then to write alone.
 
+On a phone these pages open as **one big letter or number** instead, as large as
+the page allows, to trace with a finger: a wide pale letter with dots along its
+middle and numbered stroke-order arrows. ◀ ▶ go to the next one, 📝 opens the
+whole worksheet and 🔍 goes back to the big letter; the phone remembers the
+choice. Writing on the big letter is saved apart from the worksheet, and both
+share one ⭐. Tablets always show the worksheet.
+
 The small letters are shaped like Quicksand (SIL Open Font License): round
 bowls, narrow arches, a hooked f and t, and g, j, y tails that curl back left.
 
@@ -134,7 +141,7 @@ edit `COUNTER` at the top of `js/app.js`.
 | --- | --- |
 | `index.html` | Page shell: home grid and worksheet view |
 | `js/glyphs.js` | Single-stroke print letters in writing order |
-| `js/app.js` | Worksheet layout, Pencil drawing, saving, routing, counter |
+| `js/app.js` | Worksheet layout, the big letter page for phones, Pencil drawing, saving, routing, counter |
 | `js/lines.js` | Tracing Lines pages |
 | `js/matching.js` | Matching pages, built anew each time, and the line checker |
 | `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |
