@@ -32,7 +32,7 @@ Siliguri Light (SIL Open Font License, `tools/OFL.txt`). `tools/bangla_glyphs.py
 rebuilds `js/bangla-glyphs.js`. The rishi picture for ঋষি is `img/rishi.svg`.
 Words and stroke starts are in `js/bangla.js`.
 
-There are also four more sets:
+There are also nine more sets:
 
 - **Tracing Lines** (12 pages): standing, sleeping and slanting lines,
   zigzags, waves, rainbow and cup curves, castles, circles, loops, spirals and
@@ -50,6 +50,22 @@ There are also four more sets:
   cupcake, duck, elephant, dinosaur, Christmas tree, Easter egg, avocado,
   butterfly, fish, house, car, rocket, ice cream, turtle and sun. The home
   tiles show them coloured in.
+- **Mazes** (6 sizes, 4 × 4 to 9 × 9): help the mouse find the cheese. The way
+  turns green when the line gets there without crossing a wall, and an amber
+  dot shows where a line went through one.
+- **Connect the Dots** (8 pages): 1–10, 1–20, counting by 2s and 5s, A–Z, a–z,
+  ১–১০ and ১–২০. Joining the last dot colours in the picture.
+- **Copy the Pattern** (6 pages): copy a line pattern onto an empty grid of
+  dots, or draw the other half across a fold line, on 3 × 3, 4 × 4 and 5 × 5
+  dots. Right lines glow green and extra lines get orange dots.
+- **Hidden Picture** (8 pages): colour every cell that has the asked-for letter
+  or number, with a crayon or 🪣, and a hidden letter, number or picture
+  appears. The last two pages use look-alikes such as b/d and 6/9.
+- **Letter Hunt** (8 pages): circle every matching letter among look-alikes:
+  b d p q, m n u h, capitals, i l t j, 6 9 2 5, mixed small letters, ব র ক ঝ
+  and ড ঢ ঙ উ. Found letters get a green tick and a counter keeps score.
+
+The last five are new each time they open, like Matching, and 🎲 makes another.
 
 On a coloring page the Pencil becomes a crayon:
 
@@ -120,6 +136,12 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/matching.js` | Matching pages, built anew each time, and the line checker |
 | `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |
 | `js/coloring.js` | Coloring pictures (the crayon itself is in `js/app.js`) |
+| `js/maze.js` | Maze pages: makes a new maze each time and checks the drawn way |
+| `js/dots.js` | Connect the Dots pages: picture outlines, dots and labels, and the link checker |
+| `js/copy.js` | Copy the Pattern pages: random patterns, their mirror halves and the line checker |
+| `js/hidden.js` | Hidden Picture pages: the hidden shapes, the wobbly grid and the colour checker |
+| `js/hunt.js` | Letter Hunt pages: look-alike letters and the circle checker |
+| `tools/pen-test.html` | Test page that draws with a pretend Pencil (see its comment) |
 | `css/style.css` | Styles: the exercise-book look, toolbar, pencils and crayons |
 | `fonts/` | Andika, regular and bold (Latin subset), and its licence |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
