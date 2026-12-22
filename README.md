@@ -155,3 +155,8 @@ pushes itself onto `window.EXTRA_SETS`. The comment above `EXTRAS` in
 `js/app.js` describes the fields, and `api` (just above `buildSheet`) lists the
 drawing helpers a set can use. A set with `fresh` builds a new page every time
 it opens and does not save writing on it.
+
+## Contributing
+
+Parents, teachers and developers are all welcome, and you don't need to code to
+help. See [CONTRIBUTING.md](CONTRIBUTING.md).
