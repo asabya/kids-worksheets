@@ -1386,11 +1386,19 @@
 
   function go(mode, i) { location.hash = `#/${mode}/${i}`; }
 
+  // A worksheet never scrolls. A phone browser can keep the garden's scroll, or
+  // nudge the page by itself, which hides the toolbar behind the address bar.
+  function unscroll() {
+    const vv = window.visualViewport;
+    if (window.scrollY || (vv && vv.offsetTop)) window.scrollTo(0, 0);
+  }
+
   function showSheet(mode, i) {
     document.body.classList.add('on-sheet');
     $('#home').hidden = true;
     $('#sheet').hidden = false;
     document.body.classList.remove('on-screen');
+    unscroll();
     $('#btn-home').href = `#/${mode}`; // back to this set's pages
     ink.mode = mode;
     ink.index = i;
@@ -1448,8 +1456,12 @@
   }
 
   window.addEventListener('hashchange', route);
+  const keepTop = () => { if (ink.mode) unscroll(); };
+  window.addEventListener('scroll', keepTop);
+  if (window.visualViewport) window.visualViewport.addEventListener('scroll', keepTop);
   window.addEventListener('resize', () => {
     if (!ink.mode) return;
+    unscroll();
     // A window that grew or shrank past phone size (a folding phone, split
     // screen) swaps the page, but never in the middle of a stroke or a print.
     const swap = $('#btn-big').hidden === hasBig(ink.mode);
