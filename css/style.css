@@ -50,7 +50,9 @@ html, body {
 body.on-sheet {
   background: var(--place);
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100dvh; /* only what the browser's bars leave free */
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -320,7 +322,9 @@ body.on-screen { overflow: hidden; }
 #sheet {
   touch-action: none; /* no pinch or double-tap zoom on a worksheet */
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -640,7 +644,10 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   /* A full row of buttons shrinks a little, and a long title is cut short,
      so that neither reaches past the screen. */
   .group { max-width: 100%; }
-  .btn { flex: 0 1 40px; min-width: 0; height: 40px; font-size: 19px; }
+  .btn { flex: 0 1 auto; width: 40px; min-width: 0; height: 40px; font-size: 19px; }
+  /* The page sits right under the tools; spare room goes below it. */
+  #stage { place-items: start center; }
+  #paper { margin-top: 8px; }
   .title { flex-shrink: 100; font-size: 22px; }
   .swatch { width: 26px; height: 48px; }
   .crayons .swatch { width: 28px; }
@@ -709,8 +716,8 @@ body.coloring #colors { order: 3; margin: 0 auto; }
 /* Printing a sheet prints just the paper (with any writing on it). */
 @media print {
   html, body { background: #fff; }
-  body.on-sheet { position: static; }
+  body.on-sheet { position: static; height: auto; }
   .toolbar, #toast, #confetti, #cheer, #btn-show { display: none !important; }
-  #sheet { position: static; }
-  #paper { box-shadow: none; width: 100% !important; height: auto !important; aspect-ratio: 1000 / 1333; }
+  #sheet { position: static; height: auto; }
+  #paper { margin: 0; box-shadow: none; width: 100% !important; height: auto !important; aspect-ratio: 1000 / 1333; }
 }
