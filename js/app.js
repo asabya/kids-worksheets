@@ -883,9 +883,10 @@
 
   function fit() {
     const stage = $('#stage');
-    const W = stage.clientWidth - 16;
-    const H = stage.clientHeight - 16;
-    const w = Math.max(200, Math.floor(Math.min(W, H * PW / PH)));
+    const pad = getComputedStyle(stage); // sideways, the tools stand in the padding
+    const W = stage.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) - 16;
+    const H = stage.clientHeight - parseFloat(pad.paddingBottom) - 16;
+    const w = Math.max(120, Math.floor(Math.min(W, H * PW / PH)));
     const h = Math.floor(w * PH / PW);
     paper.style.width = w + 'px';
     paper.style.height = h + 'px';
