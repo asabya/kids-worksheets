@@ -183,6 +183,7 @@
       const a = p.el.getPointAtLength(0);
       return [p.x + (p.ox + a.x) * p.s, p.y + a.y * p.s];
     });
+    const placed = [];
     paths.forEach((p, i) => {
       const len = p.el.getTotalLength();
       const a = p.el.getPointAtLength(0);
@@ -193,10 +194,14 @@
       if (m < 0.001) { dx = 0; dy = 1; } else { dx /= m; dy /= m; }
       const [X, Y] = starts[i];
       // The badge goes just before the start. If that covers where another
-      // stroke starts (the dot of i and j), it moves to the left or right.
-      const clear = ([x, y]) => starts.every(([sx, sy], j) => j === i || Math.hypot(sx - x, sy - y) > 20);
+      // stroke starts (the dot of i and j) or an earlier number, it moves to
+      // the left or right.
+      const clear = ([x, y]) => starts.every(([sx, sy], j) => j === i || Math.hypot(sx - x, sy - y) > 20)
+        && placed.every(([bx, by]) => Math.hypot(bx - x, by - y) > 27);
       const spots = [[X - dx * 24, Y - dy * 24], [X - dy * 26, Y + dx * 26], [X + dy * 26, Y - dx * 26]];
-      orderBadge(grp, X, Y, dx, dy, p.n, { at: spots.find(clear) || spots[0] });
+      const at = spots.find(clear) || spots[0];
+      placed.push(at);
+      orderBadge(grp, X, Y, dx, dy, p.n, { at });
     });
   }
 
@@ -238,6 +243,10 @@
   // Worksheet page
   // ---------------------------------------------------------------------------
 
+  // What "show me" writes on this page (js/showme.js), and where its button
+  // goes. The page builders set it; pages without a model letter have none.
+  let demo = null;
+
   // Like the book: an orange box (top line and descender line) split into
   // three equal bands by two thin blue lines (middle line and baseline).
   function rowBox(svg, y) {
@@ -276,7 +285,10 @@
       ty = y + 64 - ((top + bottom) / 2) * ms;
     }
     const paths = drawText(svg, text, letter ? 80 : 60, ty, ms, { color: '#1f2937', sw: 8 });
-    if (o.order) strokeOrder(svg, paths);
+    if (o.order) {
+      strokeOrder(svg, paths);
+      demo = { paths, x: 340, y: y + 74 };
+    }
     if (o.emoji) {
       const t = el('text', { x: 865, y: y + 62, 'font-size': 104, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, svg);
       t.textContent = o.emoji;
@@ -321,6 +333,7 @@
     const ms = Math.min(2.3, (card.w - 90) / nw);
     const model = drawText(svg, num, card.x + (card.w - nw * ms) / 2, card.y + (card.h - 100 * ms) / 2, ms, { color: M.accent, sw: 15 });
     strokeOrder(svg, model);
+    demo = { paths: model, x: card.x + card.w - 14, y: card.y + card.h - 14 };
 
     // Its name.
     if (M.bengali) {
@@ -452,8 +465,10 @@
       }
       at = at || [k.X - k.dx * DIST, k.Y - k.dy * DIST];
       taken.push([at[0], at[1], 30]);
-      orderBadge(grp, k.X, k.Y, k.dx, k.dy, nums ? nums[n] : n + 1, { dot: k.dot, dist: k.dist, ring: '#fff', at });
+      k.el = el('g', {}, grp);
+      orderBadge(k.el, k.X, k.Y, k.dx, k.dy, nums ? nums[n] : n + 1, { dot: k.dot, dist: k.dist, ring: '#fff', at });
     });
+    return marks;
   }
 
 
@@ -481,7 +496,7 @@
     const mx = area.x + (area.w - G.w * ms) / 2;
     const my = area.y + (area.h - gh * ms) / 2 - G.top * ms;
     bnLetter(svg, G, mx, my, ms, { color: BN_MODEL, sw: 11 });
-    letterOrder(svg, L.strokes, mx, my, ms);
+    demo = { marks: letterOrder(svg, L.strokes, mx, my, ms), x: card.x + card.w - 14, y: card.y + card.h - 14 };
 
     // Picture and word. A picture is an emoji, or an image file for words
     // no emoji shows (ঋষি).
@@ -640,6 +655,8 @@
   };
 
   function buildSheet(svg, mode, i, big) {
+    SHOW_ME.stop();
+    demo = null;
     svg.innerHTML = '';
     svg.setAttribute('viewBox', `0 0 ${PW} ${PH}`);
     // A coloring page lies over the ink, so it must be see-through.
@@ -1037,6 +1054,7 @@
     if (e.pointerType === 'touch' && !allowFinger()) return; // palm rejection
     if (active) return; // one pen at a time
     e.preventDefault();
+    SHOW_ME.stop();
     const coloring = isColoring();
     if (coloring && !areas.ready) return; // the areas are still being worked out
     const pt = toPage(e);
@@ -1159,11 +1177,37 @@
     ink.strokes = ink.history.pop();
     redraw(); save(); updateButtons();
   });
+  // The buttons that are easy to regret are behind ⋯, away from small hands.
+  function openMore(on) {
+    $('#more').hidden = !on;
+    $('#btn-more').setAttribute('aria-expanded', on);
+  }
+  $('#btn-more').addEventListener('click', () => openMore($('#more').hidden));
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('#more, #btn-more')) openMore(false);
+  }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') openMore(false); });
+
+  const showBtn = $('#btn-show');
+  showBtn.addEventListener('click', () => {
+    if (!demo) return;
+    showBtn.classList.add('playing');
+    SHOW_ME.play($('#page'), demo, () => showBtn.classList.remove('playing'));
+  });
+  function placeShowButton() {
+    showBtn.hidden = !demo;
+    if (!demo) return;
+    showBtn.style.left = `${demo.x / PW * 100}%`;
+    showBtn.style.top = `${demo.y / PH * 100}%`;
+  }
+
   $('#btn-clear').addEventListener('click', () => {
+    openMore(false);
     if (!ink.strokes.length) return;
     pushHistory(ink.strokes.slice());
     ink.strokes = [];
     redraw(); save(); updateButtons();
+    toast('All clean! Tap ↩️ to get it back');
   });
   $('#btn-finger').addEventListener('click', () => {
     fingerDraws = !allowFinger();
@@ -1202,7 +1246,7 @@
     $('#btn-size').style.setProperty('--c', ink.crayon);
     $('#btn-undo').disabled = !ink.history.length;
     $('#btn-finger').classList.toggle('on', allowFinger());
-    $('#btn-finger').title = allowFinger() ? 'Fingers can draw (tap for pen only)' : 'Pen only (tap to let fingers draw)';
+    $('#btn-finger').setAttribute('aria-pressed', allowFinger());
     // The button shows what a tap opens.
     const other = ink.big ? 'Whole page' : isNumbers(ink.mode) ? 'One big number' : 'One big letter';
     $('#btn-big').textContent = ink.big ? '📝' : '🔍';
@@ -1234,6 +1278,7 @@
       setTimeout(() => s.remove(), 2600);
     }
     toast('Great job! ⭐');
+    GARDEN.cheer($('#cheer'));
   }
 
   // ---------------------------------------------------------------------------
@@ -1354,7 +1399,10 @@
     const label = MODES[mode].label(i);
     $('#sheet-title').textContent = label;
     document.title = `${MODES[mode].title}: ${label} · Trace & Write`;
+    document.body.style.setProperty('--place', GARDEN.placeOf(MODES[mode]).color);
+    openMore(false);
     buildSheet($('#page'), mode, i, ink.big);
+    placeShowButton();
     areas.job++; // forget the last page's areas
     areas.lab = null;
     if (coloring) mapAreas($('#page'));
@@ -1369,6 +1417,7 @@
 
   // view: '' for the garden, or the id of a place or a set.
   function showHome(view) {
+    SHOW_ME.stop();
     document.body.classList.remove('on-sheet', 'coloring');
     $('#sheet').hidden = true;
     $('#home').hidden = false;

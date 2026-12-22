@@ -1,6 +1,7 @@
 // The home page: Daisy's garden. One scene with four places to tap; a place
 // opens to its sets, and a set opens to its pages. Every finished page grows a
-// flower. js/app.js calls GARDEN.show(view, sets, tile) with the data.
+// flower. js/app.js calls GARDEN.show(view, sets, tile) with the data, and
+// GARDEN.cheer(box) when a worksheet is finished.
 (function () {
   'use strict';
 
@@ -99,14 +100,34 @@
 
   // Daisy is the coloring set's own picture. She waves when the garden opens
   // and does a different trick each time she is tapped.
+  function daisySvg() {
+    const svg = window.EXTRA_SETS.find((x) => x.id === 'color').tile(0);
+    svg.querySelectorAll('text').forEach((t) => t.remove());
+    return svg;
+  }
   const TRICKS = ['jump', 'spin', 'giggle'];
   let trick = 0;
   function addDaisy(button) {
-    const svg = window.EXTRA_SETS.find((x) => x.id === 'color').tile(0);
-    svg.querySelectorAll('text').forEach((t) => t.remove());
+    const svg = daisySvg();
     button.appendChild(svg);
-    button.addEventListener('click', () => play(svg, TRICKS[trick++ % TRICKS.length]));
+    button.addEventListener('click', () => {
+      if (TRICKS.some((t) => svg.classList.contains(t))) return; // let her finish
+      play(svg, TRICKS[trick++ % TRICKS.length]);
+    });
     setTimeout(() => play(svg.querySelector('.arm'), 'wave'), 900);
+  }
+
+  // Daisy comes up from the bottom of a finished worksheet and cheers.
+  let cheering = 0;
+  function cheer(box) {
+    if (!box.firstChild) box.appendChild(daisySvg());
+    clearTimeout(cheering);
+    box.classList.add('up');
+    setTimeout(() => {
+      play(box.firstChild, 'jump');
+      play(box.querySelector('.arm'), 'wave');
+    }, 350);
+    cheering = setTimeout(() => box.classList.remove('up'), 2600);
   }
 
   // Now and then one place hops, to say "tap me".
@@ -236,7 +257,7 @@
     const screen = buildScreen(view, sets, tile);
     $('#home').appendChild(screen);
     const clear = () => old.forEach((s) => s.remove());
-    if (from && !still()) {
+    if (from) {
       screen.style.setProperty('--x', `${from[0]}px`);
       screen.style.setProperty('--y', `${from[1]}px`);
       screen.classList.add('opening');
@@ -253,5 +274,5 @@
     if (!first) screen.querySelector('.back').focus({ preventScroll: true });
   }
 
-  window.GARDEN = { PLACES, show };
+  window.GARDEN = { PLACES, placeOf, show, cheer };
 })();

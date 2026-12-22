@@ -69,21 +69,30 @@
         <button class="btn" id="btn-fill" aria-label="Fill" title="Fill: tap a shape to colour all of it" hidden>🪣</button>
         <button class="btn" id="btn-eraser" aria-label="Eraser" title="Eraser: touch a line to remove it">🧽</button>
         <button class="btn" id="btn-undo" aria-label="Undo" title="Undo">↩️</button>
-        <button class="btn" id="btn-clear" aria-label="Clear page" title="Clear page">🗑️</button>
-        <button class="btn" id="btn-finger" aria-label="Let fingers draw" title="Let fingers draw">☝️</button>
         <button class="btn done" id="btn-done" aria-label="I'm done" title="I'm done!">⭐</button>
+        <button class="btn" id="btn-more" aria-label="More" title="More" aria-expanded="false" aria-controls="more">
+          <svg viewBox="0 0 24 24" width="26" aria-hidden="true"><circle cx="4" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="20" cy="12" r="2.6"/></svg>
+        </button>
+      </div>
+      <div id="more" hidden>
+        <button id="btn-finger"><span>☝️</span>Fingers can draw<i class="switch"></i></button>
+        <button id="btn-clear"><span>🗑️</span>Clear this page</button>
       </div>
     </header>
     <main id="stage">
       <div id="paper">
         <svg id="page" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Handwriting worksheet"></svg>
         <canvas id="ink"></canvas>
+        <button id="btn-show" aria-label="Show me how to write it" title="Show me how to write it" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5L18.5 12L8 18.5Z"/></svg>
+        </button>
       </div>
     </main>
   </section>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="confetti" aria-hidden="true"></div>
+  <div id="cheer" aria-hidden="true"></div>
 
   <script src="js/glyphs.js"></script>
   <script src="js/bangla-glyphs.js"></script>
@@ -98,6 +107,7 @@
   <script src="js/hidden.js"></script>
   <script src="js/hunt.js"></script>
   <script src="js/garden.js"></script>
+  <script src="js/showme.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

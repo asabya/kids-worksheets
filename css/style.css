@@ -1,6 +1,6 @@
 /* Trace & Write: the home page is a bright garden where Daisy the Piglet
-   lives. A worksheet lies on a brown paper cover, and pages that are done get
-   a gold star sticker. Andika (SIL Open Font License, fonts/OFL.txt) was made
+   lives. A worksheet lies on the colour of its place in the garden, and pages
+   that are done get a gold star sticker. Andika (SIL Open Font License, fonts/OFL.txt) was made
    for children learning to read: its a and g are the ones they learn to write. */
 
 @font-face {
@@ -17,8 +17,6 @@
 }
 
 :root {
-  --kraft: #d4b087;
-  --kraft-edge: rgba(74, 54, 29, .42);
   --paper: #ffffff;
   --graphite: #2a2b30;
   --soft: #5b5e66;
@@ -29,7 +27,11 @@
   --muted: var(--soft);
   --sky: #6fd0ff;
   --grass: #3fbf5a;
-  --line: #2b2350; /* outlines and words in the garden */
+  --line: #2b2350; /* outlines and words */
+  --place: #ffd23f; /* set from js/garden.js */
+  --ease-out: cubic-bezier(.23, 1, .32, 1); /* things that come and go */
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1); /* things that move about */
+  --spring: cubic-bezier(.3, 1.9, .5, 1); /* tapped things bouncing back */
   font-family: "Andika", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
   color: var(--ink);
 }
@@ -46,10 +48,7 @@ html, body {
 }
 
 body.on-sheet {
-  /* Brown paper: a few short fibres over the kraft colour. */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .22' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .19 0 0 0 0 .06 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E"),
-    var(--kraft);
+  background: var(--place);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -264,23 +263,23 @@ body.on-screen { overflow: hidden; }
 .badge.star svg { width: 100%; height: 100%; }
 
 /* Tapped things squash at once, then spring back. */
-.place, .choice, .tile { transition: transform .35s cubic-bezier(.3, 1.9, .5, 1); }
+.place, .choice, .tile { transition: transform .35s var(--spring); }
 .place:active, .choice:active, .tile:active { transform: scale(1.06, .88); transition-duration: .08s; }
 
 /* Movement in the garden. Nothing here runs while a worksheet is open. */
 .eye { transform-box: fill-box; transform-origin: center; }
 .arm { transform-origin: 62px 132px; }
 @media (prefers-reduced-motion: no-preference) {
-  .write path { stroke-dasharray: 1 1; animation: write .32s ease-out both; }
+  .write path { stroke-dasharray: 1 1; animation: write .32s var(--ease-out) both; }
   .cloud { animation: drift 26s ease-in-out infinite alternate; }
   #daisy .eye { animation: blink 4.6s infinite; }
   #garden .rock { animation: rock 4s ease-in-out infinite alternate; transform-origin: 100px 180px; }
   .flower.grow { animation: grow .9s .25s cubic-bezier(.3, 1.7, .5, 1) both; }
-  .screen.opening { animation: open .42s cubic-bezier(.2, .7, .2, 1); }
+  .screen.opening { animation: open .42s var(--ease-out); }
   .arm.wave { animation: wave .42s ease-in-out 6 alternate; }
   .land.hop { animation: hop .7s ease-in-out; transform-origin: 50% 100%; }
   svg.jump { animation: jump .7s ease-out; transform-origin: 50% 95%; }
-  svg.spin { animation: spin .7s cubic-bezier(.4, 0, .2, 1); }
+  svg.spin { animation: spin .7s var(--ease-in-out); }
   svg.giggle { animation: giggle .55s linear; transform-origin: 50% 95%; }
 }
 @keyframes write {
@@ -291,7 +290,7 @@ body.on-screen { overflow: hidden; }
 @keyframes drift { from { transform: translateX(-20px); } to { transform: translateX(50px); } }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
 @keyframes rock { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
-@keyframes grow { from { transform: scale(.05); } to { transform: none; } }
+@keyframes grow { from { transform: scale(.3); opacity: 0; } to { transform: none; } }
 @keyframes open {
   from { clip-path: circle(60px at var(--x) var(--y)); }
   to { clip-path: circle(150% at var(--x) var(--y)); }
@@ -339,34 +338,95 @@ body.on-screen { overflow: hidden; }
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 4px;
+  padding: 3px;
   background: var(--paper);
-  border-radius: 14px;
-  box-shadow: 0 3px 0 var(--kraft-edge);
+  border: 3px solid var(--line);
+  border-radius: 20px;
 }
 
 .btn {
-  width: 44px; height: 44px;
+  width: 52px; height: 52px;
   display: grid; place-items: center;
+  padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   background: transparent;
-  font-size: 22px;
-  color: var(--ink);
+  font-size: 27px;
+  color: var(--line);
+  fill: currentColor;
   text-decoration: none;
   cursor: pointer;
   touch-action: manipulation;
+  transition: transform .3s var(--spring);
 }
-.btn:active { transform: scale(.9); }
+.btn:active { transform: scale(.88); transition-duration: .08s; }
 .btn.on { background: #ffe68f; box-shadow: inset 0 0 0 2px var(--gold); }
 .btn:disabled { opacity: .35; }
 .btn.done { filter: grayscale(1); opacity: .55; }
 .btn.done.on { filter: none; opacity: 1; }
 
+/* ⋯: the buttons a child should not press by accident. */
+.toolbar { position: relative; z-index: 3; }
+#more {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: calc(100% - 4px);
+  padding: 8px;
+  background: var(--paper);
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  transform-origin: calc(100% - 30px) 0;
+  animation: more .18s var(--ease-out);
+}
+@keyframes more { from { opacity: 0; transform: scale(.95); } }
+#more button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--line);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#more button:active { background: #efeaff; }
+#more button span { font-size: 26px; }
+.switch { width: 52px; height: 30px; margin-left: 14px; padding: 4px; border-radius: 99px; background: #b9b6c6; transition: background .16s ease; }
+.switch::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .16s var(--ease-out); }
+.on .switch { background: #23924a; }
+.on .switch::before { transform: translateX(22px); }
+
+/* "Show me", beside the model letter. */
+#btn-show {
+  position: absolute;
+  width: 60px; height: 60px;
+  margin: -30px 0 0 -30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--line);
+  border-radius: 50%;
+  background: #ffd23f;
+  fill: var(--line);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform .3s var(--spring), opacity .16s ease;
+}
+#btn-show svg { width: 40px; }
+#btn-show:active { transform: scale(.88); transition-duration: .08s; }
+#btn-show.playing { opacity: .35; }
+
 .title {
   min-width: 44px;
   max-width: 250px;
   padding: 0 4px;
+  color: var(--line);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -385,10 +445,10 @@ body.on-screen { overflow: hidden; }
   overflow: hidden;
 }
 .swatch {
-  --y: 15px;
+  --y: 16px;
   --turn: rotate(0deg);
-  width: 32px;
-  height: 52px;
+  width: 34px;
+  height: 58px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -405,12 +465,12 @@ body.on-screen { overflow: hidden; }
   align-items: center;
   width: 20px;
   transform: var(--turn) translateY(var(--y));
-  transition: transform .16s ease-out;
+  transition: transform .22s var(--spring);
 }
 .stick i { display: block; width: 100%; }
 .stick .tip { height: 15px; }
 .stick .body {
-  height: 34px;
+  height: 40px;
   background:
     linear-gradient(90deg, rgba(255, 255, 255, .38) 0 30%, transparent 30% 68%, rgba(0, 0, 0, .18) 68%),
     var(--c);
@@ -432,7 +492,7 @@ body.on-screen { overflow: hidden; }
     linear-gradient(90deg, rgba(255, 255, 255, .38) 0 30%, transparent 30% 68%, rgba(0, 0, 0, .18) 68%),
     var(--c);
 }
-.crayons .swatch { width: 36px; }
+.crayons .swatch { width: 44px; }
 
 .size-dot {
   width: var(--d, 15px); height: var(--d, 15px);
@@ -446,6 +506,16 @@ body.on-screen { overflow: hidden; }
    crayons lie in a column beside the page, pointing at it. */
 body.coloring .toolbar::after { content: ""; flex-basis: 100%; order: 2; }
 body.coloring #colors { order: 3; margin: 0 auto; }
+@media (min-width: 700px) and (orientation: portrait) {
+  /* Room for bigger buttons on one row: a long title is cut short. */
+  body:not(.coloring) .title { max-width: 104px; font-size: 21px; }
+}
+@media (min-width: 1000px) {
+  .btn { width: 60px; height: 60px; font-size: 30px; }
+  .swatch { width: 44px; height: 66px; }
+  .stick { width: 25px; }
+  .stick .body { height: 48px; }
+}
 @media (orientation: landscape) and (min-height: 600px) {
   body.coloring .toolbar::after { content: none; }
   body.coloring #colors {
@@ -460,7 +530,7 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   body.coloring .crayons .swatch {
     --turn: rotate(90deg);
     width: 60px;
-    height: 40px;
+    height: 44px;
     align-items: center;
   }
   body.coloring .crayons .swatch { --y: 20px; }
@@ -476,15 +546,12 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* The page lies on another page, on the brown cover. */
+/* The paper stays white and calm; the colour is around it. */
 #paper {
   position: relative;
   background: var(--paper);
-  border-radius: 4px;
-  box-shadow:
-    0 2px 0 var(--kraft-edge),
-    6px 8px 0 -2px #f6efe1,
-    6px 8px 0 0 var(--kraft-edge);
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px var(--line);
   overflow: hidden;
 }
 #page, #ink {
@@ -513,13 +580,14 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   text-align: center;
   padding: 12px 20px;
   border-radius: 14px;
-  background: var(--graphite);
+  background: var(--line);
   color: #fff;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .2s, transform .2s;
+  transition: opacity .2s ease, transform .2s var(--ease-out);
+  z-index: 5;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -533,10 +601,32 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   to { transform: translateY(110vh) rotate(540deg); }
 }
 
+/* Daisy cheers when a page is finished. */
+#cheer {
+  position: fixed;
+  right: max(4%, env(safe-area-inset-right));
+  bottom: -10px;
+  z-index: 4;
+  width: min(34vw, 32vh);
+  pointer-events: none;
+  visibility: hidden;
+  transform: translateY(110%);
+  transition: transform .4s var(--ease-out), visibility 0s .4s;
+}
+#cheer.up { visibility: visible; transform: none; transition-delay: 0s; }
+#cheer svg { display: block; overflow: visible; }
+
+/* Reduce Motion: nothing travels or bounces; new things fade in instead. */
 @media (prefers-reduced-motion: reduce) {
   #confetti span { display: none; }
-  .stick, .place, .choice, .tile { transition: none; }
+  .stick, .place, .choice, .tile, .btn, #btn-show, .switch::before { transition: none; }
+  .screen.opening, #more { animation: fade .2s ease; }
+  .flower.grow { animation: fade .6s ease; }
+  #toast { transform: translate(-50%, 0); transition: opacity .2s ease; }
+  #cheer { transform: none; opacity: 0; transition: opacity .3s ease, visibility 0s .3s; }
+  #cheer.up { opacity: 1; }
 }
+@keyframes fade { from { opacity: 0; } }
 
 /* Small screens: smaller labels, a compact toolbar. */
 @media (max-width: 620px) {
@@ -555,6 +645,8 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   .swatch { width: 26px; height: 48px; }
   .crayons .swatch { width: 28px; }
   .stick { width: 16px; }
+  #btn-show { width: 44px; height: 44px; margin: -22px 0 0 -22px; border-width: 3px; }
+  #btn-show svg { width: 28px; }
   .crayon .stick { width: 20px; }
 }
 
@@ -593,7 +685,7 @@ body.coloring #colors { order: 3; margin: 0 auto; }
 @media print {
   html, body { background: #fff; }
   body.on-sheet { position: static; }
-  .toolbar, #toast, #confetti { display: none !important; }
+  .toolbar, #toast, #confetti, #cheer, #btn-show { display: none !important; }
   #sheet { position: static; }
   #paper { box-shadow: none; width: 100% !important; height: auto !important; aspect-ratio: 1000 / 1333; }
 }

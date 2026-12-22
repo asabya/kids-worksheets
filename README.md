@@ -93,8 +93,8 @@ Kids write directly on the page, with a finger, an Apple Pencil or another
 stylus:
 
 - with a pen, pressure changes the line thickness,
-- palm rejection turns on as soon as a pen is used (☝️ lets fingers draw again),
-- 🧽 eraser (touch a line to remove it), ↩️ undo, 🗑️ clear page,
+- palm rejection turns on as soon as a pen is used (☝️ under ⋯ lets fingers draw again),
+- 🧽 eraser (touch a line to remove it), ↩️ undo, and 🗑️ clear page under ⋯,
 - ⭐ marks the page as done: it gets a star, and a flower grows in the garden.
 
 Writing is saved per page in the browser (localStorage) on that device.
@@ -115,9 +115,12 @@ A set opens to its pages. Pages that are done get a gold star sticker, and each
 one grows a flower in the garden. Nothing moves by itself while a worksheet is
 open, and the iPad's Reduce Motion setting turns the movement off.
 
-A worksheet lies on a brown paper cover. The pencil colours stand in a strip and
-the one in use is pulled up. On coloring pages they are crayons. The text is set
-in Andika (SIL Open Font License, `fonts/OFL.txt`), a font made for children
+A worksheet is white and calm, on the colour of its place in the garden. The
+pencil colours stand in a strip and the one in use is pulled up. On coloring
+pages they are crayons. On letter and number pages ▶ shows how to write the
+model: a pencil draws English letters and all numbers stroke by stroke, and for
+Bengali letters it shows where each stroke starts and which way it goes. Daisy
+comes up and cheers when a page is finished. The text is set in Andika (SIL Open Font License, `fonts/OFL.txt`), a font made for children
 learning to read.
 
 ## Run locally
@@ -160,6 +163,7 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/glyphs.js` | Single-stroke print letters in writing order |
 | `js/app.js` | Worksheet layout, the big letter page for phones, Pencil drawing, saving, routing, counter |
 | `js/garden.js` | Home page: the garden, its places and pictures, Daisy, the flowers |
+| `js/showme.js` | ▶ on letter and number pages: writes the model stroke by stroke |
 | `js/lines.js` | Tracing Lines pages |
 | `js/matching.js` | Matching pages, built anew each time, and the line checker |
 | `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |

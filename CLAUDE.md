@@ -51,6 +51,8 @@ is an IIFE that shares data through `window`:
   one **extra set** onto `window.EXTRA_SETS`. These must load before `js/app.js`.
 - `js/garden.js` → `window.GARDEN`: the home page (places, set pictures, Daisy,
   flowers, page lists). `app.js` calls `GARDEN.show(view, sets, tile)`.
+- `js/showme.js` → `window.SHOW_ME`: the ▶ demo on letter and number pages. The
+  page builders in `app.js` set `demo` (strokes and the button's place).
 - `js/app.js` holds everything else: the built-in sets (capital and small
   letters, English and Bengali numbers, স্বরবর্ণ, ব্যঞ্জনবর্ণ), page builders,
   the ink layer, toolbar, storage and hash routing.
