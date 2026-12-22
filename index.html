@@ -8,8 +8,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Trace &amp; Write">
   <meta name="theme-color" content="#d4b087">
-  <meta name="description" content="Free ABC, 123 and Bengali alphabet handwriting worksheets for iPad and Apple Pencil: trace and write capital and small letters, English and Bengali numbers, and the Bengali বর্ণমালা.">
+  <meta name="description" content="Free ABC, 123 and Bengali alphabet handwriting worksheets for tablets and phones, with a finger or a touch pen: trace and write capital and small letters, English and Bengali numbers, and the Bengali বর্ণমালা.">
   <title>Trace &amp; Write · ABC and 123 handwriting worksheets</title>
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://asabya.github.io/kids-worksheets/">
+  <meta property="og:title" content="Trace &amp; Write: free worksheets for kids">
+  <meta property="og:description" content="Trace and write ABC, 123 and the Bengali বর্ণমালা, then color, draw, match and solve mazes, right on the screen.">
+  <meta property="og:image" content="https://asabya.github.io/kids-worksheets/img/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Trace &amp; Write title on ruled lines, ABC, 123 and Bengali exercise books, and a colored-in picture of Daisy the Piglet">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -21,7 +30,7 @@
   <section id="home" hidden>
     <header class="label">
       <h1><span class="sr">Trace &amp; Write</span><svg id="title-ink" aria-hidden="true"></svg></h1>
-      <p>Trace the dots with your Apple Pencil, then write it on your own.</p>
+      <p>Trace the dots with a touch pen or finger, then write it on your own.</p>
       <p class="stars" id="stars-total"></p>
     </header>
 
@@ -78,7 +87,7 @@
     <div id="extra-sets"></div>
 
     <footer class="foot">
-      <p>Your writing is saved on this iPad. Tip: tap <b>Share → Add to Home Screen</b> to use it like an app.</p>
+      <p>Your writing is saved on this device. Tip: in the Share or ⋮ menu, tap <b>Add to Home Screen</b> to use it like an app.</p>
       <p class="views"><img id="views" alt="page views" height="20"></p>
     </footer>
   </section>
@@ -93,6 +102,7 @@
       </div>
       <div class="group" id="colors"></div>
       <div class="group">
+        <button class="btn" id="btn-big" aria-label="Whole page" title="Whole page" hidden>📝</button>
         <button class="btn" id="btn-new" aria-label="New sheet" title="New sheet" hidden>🎲</button>
         <button class="btn" id="btn-size" aria-label="Crayon size" title="Crayon size: thin, middle or fat" hidden><span class="size-dot"></span></button>
         <button class="btn" id="btn-fill" aria-label="Fill" title="Fill: tap a shape to colour all of it" hidden>🪣</button>

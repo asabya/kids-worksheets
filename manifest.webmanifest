@@ -1,7 +1,7 @@
 {
   "name": "Trace & Write",
   "short_name": "Trace & Write",
-  "description": "ABC handwriting worksheets for iPad and Apple Pencil",
+  "description": "ABC handwriting worksheets for tablets and phones, with a finger or a touch pen",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

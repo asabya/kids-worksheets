@@ -1,6 +1,13 @@
 # Trace & Write ✏️
 
-ABC and 123 handwriting worksheets for iPad and Apple Pencil: 26 capital letter
+**Open the app: <https://asabya.github.io/kids-worksheets/>**
+
+| Home | Letter page | Bengali page | Coloring page |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" width="200" alt="Home page: the Trace &amp; Write name label above a shelf of colourful exercise books"> | <img src="docs/screenshots/letter.png" width="200" alt="Capital letter A page: a model letter with numbered strokes, dotted rows to trace and the word APPLE"> | <img src="docs/screenshots/bengali.png" width="200" alt="Bengali vowel অ page: a model letter with stroke arrows, dotted letters to write over and a picture word"> | <img src="docs/screenshots/coloring.png" width="200" alt="Coloring page: an outline of Daisy the Piglet with a row of crayons above it"> |
+
+ABC and 123 handwriting worksheets for tablets and phones, made first
+for an iPad with an Apple Pencil: 26 capital letter
 pages, 26 small letter pages, 20 English number pages
 (1–20), 20 Bengali number pages (১–২০) and 50 Bengali alphabet pages
 (বর্ণমালা: 11 স্বরবর্ণ and 39 ব্যঞ্জনবর্ণ), in the style of a printed
@@ -23,6 +30,13 @@ Each Bengali alphabet page has:
 - a picture word ("আম 🥭", "কলা 🍌", …),
 - a grid of boxes: one model, dotted letters to write over, then blank boxes,
 - the picture word to write over, then to write alone.
+
+On a phone these pages open as **one big letter or number** instead, as large as
+the page allows, to trace with a finger: a wide pale letter with dots along its
+middle and numbered stroke-order arrows. ◀ ▶ go to the next one, 📝 opens the
+whole worksheet and 🔍 goes back to the big letter; the phone remembers the
+choice. Writing on the big letter is saved apart from the worksheet, and both
+share one ⭐. Tablets always show the worksheet.
 
 The small letters are shaped like Quicksand (SIL Open Font License): round
 bowls, narrow arches, a hooked f and t, and g, j, y tails that curl back left.
@@ -67,7 +81,7 @@ There are also nine more sets:
 
 The last five are new each time they open, like Matching, and 🎲 makes another.
 
-On a coloring page the Pencil becomes a crayon:
+On a coloring page the pen (or finger) becomes a crayon:
 
 - the outlines lie on top of the colour, so colouring never covers a line,
 - a stroke stays inside the shape it starts in (the page's lines are mapped
@@ -75,14 +89,15 @@ On a coloring page the Pencil becomes a crayon:
 - twelve crayon colours, and a size button for a thin, middle or fat crayon,
 - 🪣 fills a whole shape with one tap; the 🧽 on a filled shape empties it.
 
-Kids write directly on the page. With an Apple Pencil:
+Kids write directly on the page, with a finger, an Apple Pencil or another
+stylus:
 
-- pressure changes the line thickness,
-- palm rejection turns on as soon as the Pencil is used (☝️ lets fingers draw again),
+- with a pen, pressure changes the line thickness,
+- palm rejection turns on as soon as a pen is used (☝️ lets fingers draw again),
 - 🧽 eraser (touch a line to remove it), ↩️ undo, 🗑️ clear page,
 - ⭐ marks the page as done and shows on the home grid.
 
-Writing is saved per page in the browser (localStorage) on that iPad.
+Writing is saved per page in the browser (localStorage) on that device.
 
 ## The look
 
@@ -113,10 +128,12 @@ gh api -X POST repos/{owner}/kids-worksheets/pages -f "source[branch]=main" -f "
 ```
 
 Or in the repository: **Settings → Pages → Deploy from a branch → `main` / root**.
-The site appears at `https://<user>.github.io/kids-worksheets/`.
+This repository's site is at <https://asabya.github.io/kids-worksheets/>; a copy
+under another account appears at `https://<account>.github.io/kids-worksheets/`.
 
-On the iPad, open it in Safari and use **Share → Add to Home Screen** for a
-full-screen, app-like experience.
+For a full-screen, app-like experience, open it on the iPad in Safari and use
+**Share → Add to Home Screen**, or on Android in Chrome and use **⋮ → Add to
+Home screen**.
 
 ## Views counter
 
@@ -131,7 +148,7 @@ edit `COUNTER` at the top of `js/app.js`.
 | --- | --- |
 | `index.html` | Page shell: home grid and worksheet view |
 | `js/glyphs.js` | Single-stroke print letters in writing order |
-| `js/app.js` | Worksheet layout, Pencil drawing, saving, routing, counter |
+| `js/app.js` | Worksheet layout, the big letter page for phones, Pencil drawing, saving, routing, counter |
 | `js/lines.js` | Tracing Lines pages |
 | `js/matching.js` | Matching pages, built anew each time, and the line checker |
 | `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |
@@ -142,9 +159,11 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/hidden.js` | Hidden Picture pages: the hidden shapes, the wobbly grid and the colour checker |
 | `js/hunt.js` | Letter Hunt pages: look-alike letters and the circle checker |
 | `tools/pen-test.html` | Test page that draws with a pretend Pencil (see its comment) |
+| `tools/link-preview.html`, `img/link-preview.png` | The picture shown when the link is shared, and the page that makes it (see its comment) |
 | `css/style.css` | Styles: the exercise-book look, toolbar, pencils and crayons |
 | `fonts/` | Andika, regular and bold (Latin subset), and its licence |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
+| `docs/screenshots/` | The pictures at the top of this README, taken at iPad size (820 × 1180) |
 
 To change the picture words, edit `WORDS` in `js/app.js`.
 
@@ -155,3 +174,17 @@ pushes itself onto `window.EXTRA_SETS`. The comment above `EXTRAS` in
 `js/app.js` describes the fields, and `api` (just above `buildSheet`) lists the
 drawing helpers a set can use. A set with `fresh` builds a new page every time
 it opens and does not save writing on it.
+
+## License
+
+The code and worksheets are under the [MIT License](LICENSE). Two parts stay
+under the SIL Open Font License 1.1 instead:
+
+- the Andika font files in `fonts/` (see [`fonts/OFL.txt`](fonts/OFL.txt)),
+- the Bengali strokes in `js/bangla-glyphs.js`, made from Hind Siliguri (see
+  [`tools/OFL.txt`](tools/OFL.txt)).
+
+## Contributing
+
+Parents, teachers and developers are all welcome, and you don't need to code to
+help. See [CONTRIBUTING.md](CONTRIBUTING.md).
