@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Trace &amp; Write">
-  <meta name="theme-color" content="#d4b087">
+  <meta name="theme-color" content="#6fd0ff">
   <meta name="description" content="Free ABC, 123 and Bengali alphabet handwriting worksheets for tablets and phones, with a finger or a touch pen: trace and write capital and small letters, English and Bengali numbers, and the Bengali বর্ণমালা.">
   <title>Trace &amp; Write · ABC and 123 handwriting worksheets</title>
   <meta property="og:type" content="website">
@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://asabya.github.io/kids-worksheets/img/link-preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Trace &amp; Write title on ruled lines, ABC, 123 and Bengali exercise books, and a colored-in picture of Daisy the Piglet">
+  <meta property="og:image:alt" content="Daisy the Piglet waving in a bright garden with a treehouse, a boat, a tent and a burrow, under the Trace &amp; Write title">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -28,101 +28,71 @@
 </head>
 <body>
   <section id="home" hidden>
-    <header class="label">
-      <h1><span class="sr">Trace &amp; Write</span><svg id="title-ink" aria-hidden="true"></svg></h1>
-      <p>Trace the dots with a touch pen or finger, then write it on your own.</p>
-      <p class="stars" id="stars-total"></p>
-    </header>
-
-    <nav class="shelf" id="shelf" aria-label="Books"></nav>
-
-    <div class="set" id="set-upper">
-      <div class="set-head">
-        <h2><span class="chip chip-upper">ABC</span> Capital Letters</h2>
-        <span class="count" id="count-upper"></span>
+    <div id="garden">
+      <div class="scene">
+        <div class="sun"></div>
+        <svg class="cloud c1" viewBox="0 0 120 60" aria-hidden="true"><path d="M20 56a18 18 0 0 1 2-36a26 26 0 0 1 48-8a22 22 0 0 1 30 16a14 14 0 0 1 0 28Z"/></svg>
+        <svg class="cloud c2" viewBox="0 0 120 60" aria-hidden="true"><path d="M20 56a18 18 0 0 1 2-36a26 26 0 0 1 48-8a22 22 0 0 1 30 16a14 14 0 0 1 0 28Z"/></svg>
+        <svg class="cloud c3" viewBox="0 0 120 60" aria-hidden="true"><path d="M20 56a18 18 0 0 1 2-36a26 26 0 0 1 48-8a22 22 0 0 1 30 16a14 14 0 0 1 0 28Z"/></svg>
+        <svg class="hills" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 34Q22 18 48 32T100 26V100H0Z" fill="#a5e86a"/>
+          <path d="M0 58Q30 44 60 56T100 50V100H0Z" fill="#6fd65c"/>
+          <path d="M0 86Q34 78 62 85T100 82V100H0Z" fill="#3fbf5a"/>
+        </svg>
+        <header>
+          <button id="daisy" aria-label="Daisy the Piglet"></button>
+          <h1 id="garden-title"><span class="sr">Trace &amp; Write</span></h1>
+        </header>
+        <nav id="places" aria-label="Places"></nav>
+        <div class="bed"><div id="flowers" aria-hidden="true"></div><p id="flower-count"></p></div>
       </div>
-      <nav class="grid" id="grid-upper"></nav>
-    </div>
-
-    <div class="set" id="set-lower">
-      <div class="set-head">
-        <h2><span class="chip chip-lower">abc</span> Small Letters</h2>
-        <span class="count" id="count-lower"></span>
-      </div>
-      <nav class="grid" id="grid-lower"></nav>
-    </div>
-
-    <div class="set" id="set-en">
-      <div class="set-head">
-        <h2><span class="chip chip-en">123</span> Numbers <small>1 to 20</small></h2>
-        <span class="count" id="count-en"></span>
-      </div>
-      <nav class="grid" id="grid-en"></nav>
-    </div>
-
-    <div class="set" id="set-bn">
-      <div class="set-head">
-        <h2 lang="bn"><span class="chip chip-bn">১২৩</span> বাংলা সংখ্যা <small>১ থেকে ২০</small></h2>
-        <span class="count" id="count-bn"></span>
-      </div>
-      <nav class="grid" id="grid-bn"></nav>
-    </div>
-
-    <div class="set" id="set-sw">
-      <div class="set-head">
-        <h2 lang="bn"><span class="chip chip-sw">অআই</span> স্বরবর্ণ <small>১১টি বর্ণ</small></h2>
-        <span class="count" id="count-sw"></span>
-      </div>
-      <nav class="grid" id="grid-sw"></nav>
-    </div>
-
-    <div class="set" id="set-bj">
-      <div class="set-head">
-        <h2 lang="bn"><span class="chip chip-bj">কখগ</span> ব্যঞ্জনবর্ণ <small>৩৯টি বর্ণ</small></h2>
-        <span class="count" id="count-bj"></span>
-      </div>
-      <nav class="grid" id="grid-bj"></nav>
-    </div>
-
-    <div id="extra-sets"></div>
-
     <footer class="foot">
       <p>Your writing is saved on this device. Tip: in the Share or ⋮ menu, tap <b>Add to Home Screen</b> to use it like an app.</p>
       <p class="views"><img id="views" alt="page views" height="20"></p>
     </footer>
+    </div>
   </section>
 
   <section id="sheet" hidden>
     <header class="toolbar">
       <div class="group">
-        <a class="btn" href="#/" aria-label="All pages" title="All pages">🏠</a>
+        <a class="btn" id="btn-home" href="#/" aria-label="All pages" title="All pages">🏠</a>
         <button class="btn" id="btn-prev" aria-label="Previous page" title="Previous page">◀</button>
         <div class="title" id="sheet-title"></div>
         <button class="btn" id="btn-next" aria-label="Next page" title="Next page">▶</button>
       </div>
       <div class="group" id="colors"></div>
-      <div class="group">
+      <div class="group tools">
         <button class="btn" id="btn-big" aria-label="Whole page" title="Whole page" hidden>📝</button>
         <button class="btn" id="btn-new" aria-label="New sheet" title="New sheet" hidden>🎲</button>
         <button class="btn" id="btn-size" aria-label="Crayon size" title="Crayon size: thin, middle or fat" hidden><span class="size-dot"></span></button>
         <button class="btn" id="btn-fill" aria-label="Fill" title="Fill: tap a shape to colour all of it" hidden>🪣</button>
         <button class="btn" id="btn-eraser" aria-label="Eraser" title="Eraser: touch a line to remove it">🧽</button>
         <button class="btn" id="btn-undo" aria-label="Undo" title="Undo">↩️</button>
-        <button class="btn" id="btn-clear" aria-label="Clear page" title="Clear page">🗑️</button>
-        <button class="btn" id="btn-finger" aria-label="Let fingers draw" title="Let fingers draw">☝️</button>
         <button class="btn done" id="btn-done" aria-label="I'm done" title="I'm done!">⭐</button>
+        <button class="btn" id="btn-more" aria-label="More" title="More" aria-expanded="false" aria-controls="more">
+          <svg viewBox="0 0 24 24" width="26" aria-hidden="true"><circle cx="4" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="20" cy="12" r="2.6"/></svg>
+        </button>
+      </div>
+      <div id="more" hidden>
+        <button id="btn-finger"><span>☝️</span>Fingers can draw<i class="switch"></i></button>
+        <button id="btn-clear"><span>🗑️</span>Clear this page</button>
       </div>
     </header>
     <main id="stage">
       <div id="paper">
         <svg id="page" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Handwriting worksheet"></svg>
         <canvas id="ink"></canvas>
+        <button id="btn-show" aria-label="Show me how to write it" title="Show me how to write it" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5L18.5 12L8 18.5Z"/></svg>
+        </button>
       </div>
     </main>
   </section>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="confetti" aria-hidden="true"></div>
+  <div id="cheer" aria-hidden="true"></div>
 
   <script src="js/glyphs.js"></script>
   <script src="js/bangla-glyphs.js"></script>
@@ -136,6 +106,8 @@
   <script src="js/copy.js"></script>
   <script src="js/hidden.js"></script>
   <script src="js/hunt.js"></script>
+  <script src="js/garden.js"></script>
+  <script src="js/showme.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

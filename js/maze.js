@@ -436,6 +436,7 @@
     title: 'Mazes',
     chip: '🌀',
     accent: ACCENT,
+    place: 'puzzles',
     subtitle: 'new every time',
     fresh: true,
     count: SIZES.length,

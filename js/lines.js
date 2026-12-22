@@ -337,6 +337,7 @@
     title: 'Tracing Lines',
     chip: '〰️',
     accent: ACCENT,
+    place: 'art',
     subtitle: 'Get ready to write: lines, curves and loops',
     count: PAGES.length,
     label: (i) => PAGES[i].title,
