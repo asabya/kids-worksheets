@@ -142,6 +142,7 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/hidden.js` | Hidden Picture pages: the hidden shapes, the wobbly grid and the colour checker |
 | `js/hunt.js` | Letter Hunt pages: look-alike letters and the circle checker |
 | `tools/pen-test.html` | Test page that draws with a pretend Pencil (see its comment) |
+| `tools/link-preview.html`, `img/link-preview.png` | The picture shown when the link is shared, and the page that makes it (see its comment) |
 | `css/style.css` | Styles: the exercise-book look, toolbar, pencils and crayons |
 | `fonts/` | Andika, regular and bold (Latin subset), and its licence |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
