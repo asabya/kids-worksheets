@@ -155,3 +155,12 @@ pushes itself onto `window.EXTRA_SETS`. The comment above `EXTRAS` in
 `js/app.js` describes the fields, and `api` (just above `buildSheet`) lists the
 drawing helpers a set can use. A set with `fresh` builds a new page every time
 it opens and does not save writing on it.
+
+## License
+
+The code and worksheets are under the [MIT License](LICENSE). Two parts stay
+under the SIL Open Font License 1.1 instead:
+
+- the Andika font files in `fonts/` (see [`fonts/OFL.txt`](fonts/OFL.txt)),
+- the Bengali strokes in `js/bangla-glyphs.js`, made from Hind Siliguri (see
+  [`tools/OFL.txt`](tools/OFL.txt)).
