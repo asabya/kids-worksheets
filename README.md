@@ -183,3 +183,8 @@ under the SIL Open Font License 1.1 instead:
 - the Andika font files in `fonts/` (see [`fonts/OFL.txt`](fonts/OFL.txt)),
 - the Bengali strokes in `js/bangla-glyphs.js`, made from Hind Siliguri (see
   [`tools/OFL.txt`](tools/OFL.txt)).
+
+## Contributing
+
+Parents, teachers and developers are all welcome, and you don't need to code to
+help. See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,21 @@
+name: Share an idea
+description: Suggest a word, a picture, a new kind of page or anything else
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas from parents and teachers are very welcome! Everything you write here is public.
+        **Please don't share a child's name, photo, voice or school.**
+  - type: textarea
+    id: idea
+    attributes:
+      label: What is your idea?
+      description: For a word, tell us the letter, the word and an emoji that shows it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: How would it help a child?
+      description: For example, what are they learning, or where do they get stuck now?
