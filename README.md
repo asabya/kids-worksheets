@@ -184,6 +184,10 @@ under the SIL Open Font License 1.1 instead:
 - the Bengali strokes in `js/bangla-glyphs.js`, made from Hind Siliguri (see
   [`tools/OFL.txt`](tools/OFL.txt)).
 
+The Bengali digits ০–৯ in `js/glyphs.js` were traced from a typeface we have not
+been able to confirm, so we can't say that the MIT License covers them. If you
+know which one it is, please open an issue.
+
 ## Contributing
 
 Parents, teachers and developers are all welcome, and you don't need to code to
