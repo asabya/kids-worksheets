@@ -53,6 +53,8 @@
   // coloring: the Pencil is a crayon. The page draws only outlines (no white
   //   background) and sits on top of the ink, every stroke stays inside the
   //   area it starts in, and the toolbar has crayons, sizes and a 🪣 fill.
+  //   Mark labels printed inside an area with data-no-area, so that they are
+  //   not taken for outlines.
   const EXTRAS = window.EXTRA_SETS || [];
   for (const x of EXTRAS) MODES[x.id] = Object.assign({ extra: true }, x);
 
@@ -644,6 +646,7 @@
     const copy = svg.cloneNode(true);
     copy.setAttribute('width', PW);
     copy.setAttribute('height', PH);
+    copy.querySelectorAll('[data-no-area]').forEach((e) => e.remove());
     const img = new Image();
     img.onload = () => {
       if (job !== areas.job) return;
