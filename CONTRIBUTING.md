@@ -44,7 +44,7 @@ browser's developer tools, set the screen to that size and look at your page
 
 - draw on it, and try undo, the eraser and clear,
 - on a coloring page, use a crayon and 🪣 in each area,
-- look at the home page too, where every page has a tile,
+- look at your page's tile too: tap its place in the garden, then its set,
 - check that the browser console shows no errors.
 
 Trying it on a real iPad is even better: on the same Wi-Fi as your computer, open
@@ -110,7 +110,7 @@ for a solid dot. Start with the big shapes. Four or five steps is a good number.
 
 ## Add a set
 
-A set is a group of pages with its own book on the home page. It lives in one
+A set is a group of pages with its own picture on the home page. It lives in one
 file and needs no changes to `js/app.js`. For example, `js/hello.js`:
 
 ```js
@@ -120,9 +120,10 @@ file and needs no changes to `js/app.js`. For example, `js/hello.js`:
   const WORDS = ['sun', 'hat'];
 
   (window.EXTRA_SETS = window.EXTRA_SETS || []).push({
-    id: 'hello',            // lowercase letters a-z only, and not used by another set
+    id: 'hello',            // lowercase letters a-z only, not used by another set or a place
     title: 'Hello Words',
-    chip: '👋',             // shown on the book
+    chip: '👋',             // its picture, unless js/garden.js has one
+    place: 'abc',           // 'abc', 'bangla', 'art' or 'puzzles'
     accent: '#0891b2',
     count: WORDS.length,    // how many pages
     label: (i) => WORDS[i], // the name of page i

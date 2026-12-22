@@ -4,6 +4,8 @@
 //   marks: [{ el, X, Y, dx, dy, dot }] for the Bengali letters. Their data has
 //     only where each stroke starts and which way it goes, so the pencil shows
 //     just that, one numbered stroke after another.
+//   width: how wide to write, if not as wide as the model.
+// The pencil is drawn in `parent`, whose units are the demo's units.
 (function () {
   'use strict';
 
@@ -16,7 +18,7 @@
   let stopNow = null;
   function stop() { if (stopNow) stopNow(); }
 
-  function play(svg, demo, onEnd) {
+  function play(parent, demo, onEnd) {
     stop();
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const added = [];
@@ -47,6 +49,7 @@
       const line = p.el.cloneNode();
       const len = p.el.getTotalLength();
       line.style.stroke = COLOR;
+      if (demo.width) line.style.strokeWidth = demo.width;
       line.style.strokeDasharray = `${len + 1} ${len + 1}`;
       line.style.strokeDashoffset = len + 1;
       line.style.visibility = 'hidden';
@@ -70,7 +73,7 @@
       },
     }));
     faded.forEach((e) => { e.style.opacity = demo.paths ? 0.18 : 0; });
-    svg.appendChild(pencil);
+    parent.appendChild(pencil);
     added.push(pencil);
 
     const run = (n) => {

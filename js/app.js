@@ -602,7 +602,11 @@
     // A wide pale letter with dots along its middle, then the stroke order.
     draw(x, y, s, { color: '#e5e7eb', sw: Math.min(20, 7 * s) });
     const paths = draw(x, y, s, DOTTED);
-    if (isAlphabet(mode)) { letterOrder(grp, MODES[mode].letters[i].strokes, x, y, s); return; }
+    // "Show me" writes on it too; its button is in the corner, off the letter.
+    demo = { root: grp, x: PW - 86, y: 86 };
+    if (isAlphabet(mode)) { demo.marks = letterOrder(grp, MODES[mode].letters[i].strokes, x, y, s); return; }
+    demo.paths = paths;
+    demo.width = 12 / s;
     const starts = paths.map((p) => {
       const a = p.el.getPointAtLength(0);
       const c = p.el.getPointAtLength(8 / s);
@@ -1192,7 +1196,7 @@
   showBtn.addEventListener('click', () => {
     if (!demo) return;
     showBtn.classList.add('playing');
-    SHOW_ME.play($('#page'), demo, () => showBtn.classList.remove('playing'));
+    SHOW_ME.play(demo.root || $('#page'), demo, () => showBtn.classList.remove('playing'));
   });
   function placeShowButton() {
     showBtn.hidden = !demo;

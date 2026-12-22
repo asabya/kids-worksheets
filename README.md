@@ -4,7 +4,7 @@
 
 | Home | Letter page | Bengali page | Coloring page |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/home.png" width="200" alt="Home page: the Trace &amp; Write name label above a shelf of colourful exercise books"> | <img src="docs/screenshots/letter.png" width="200" alt="Capital letter A page: a model letter with numbered strokes, dotted rows to trace and the word APPLE"> | <img src="docs/screenshots/bengali.png" width="200" alt="Bengali vowel অ page: a model letter with stroke arrows, dotted letters to write over and a picture word"> | <img src="docs/screenshots/coloring.png" width="200" alt="Coloring page: an outline of Daisy the Piglet with a row of crayons above it"> |
+| <img src="docs/screenshots/home.png" width="200" alt="Home page: Daisy the Piglet in a bright garden with a treehouse, a boat, a tent and a burrow to tap"> | <img src="docs/screenshots/letter.png" width="200" alt="Capital letter A page: a model letter with numbered strokes, dotted rows to trace and the word APPLE"> | <img src="docs/screenshots/bengali.png" width="200" alt="Bengali vowel অ page: a model letter with stroke arrows, dotted letters to write over and a picture word"> | <img src="docs/screenshots/coloring.png" width="200" alt="Coloring page: an outline of Daisy the Piglet with a row of crayons above it"> |
 
 ABC and 123 handwriting worksheets for tablets and phones, made first
 for an iPad with an Apple Pencil: 26 capital letter
