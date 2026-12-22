@@ -83,8 +83,9 @@
   // ---------------------------------------------------------------------------
   // The pictures. A part is [d] (a line), [d, colour] (a closed shape; the
   // colour is only a hint for the home tile) or [d, K] (solid black, such as
-  // eyes). Parts are listed back to front: a shape hides the lines of earlier
-  // parts that pass inside it, so every outline on the page bounds one area.
+  // eyes). A third item is a class for the home tile, so that the home page can
+  // move that part. Parts are listed back to front: a shape hides the lines of
+  // earlier parts that pass inside it, so every outline bounds one area.
   // ---------------------------------------------------------------------------
 
   const K = 'K';
@@ -97,7 +98,7 @@
       name: 'Daisy the Piglet', title: 'Daisy the Piglet', special: true,
       parts: [
         ['M 134 168 C 156 184 186 178 184 162 C 182 150 166 152 168 163 C 169 169 177 168 177 163'],
-        ['M 72 120 C 54 121 45 112 39 101 C 36 93 28 92 26 98 C 19 96 14 102 17 110 C 23 126 40 142 66 143 Z', PINK],
+        ['M 72 120 C 54 121 45 112 39 101 C 36 93 28 92 26 98 C 19 96 14 102 17 110 C 23 126 40 142 66 143 Z', PINK, 'arm'],
         ['M 128 120 C 151 126 163 140 163 153 C 163 161 156 164 152 159 C 147 162 142 158 136 146 Z', PINK],
         [both('M 66 176 V 185 C 56 184 50 198 58 198 H 93 V 176 Z'), GREEN],
         ['M 74 106 C 62 122 58 136 59 149 L 64 160 H 136 L 141 149 C 142 136 138 122 126 106 Z', PINK],
@@ -112,7 +113,7 @@
         [C(62, 85, 8.5), '#fb7185'], [C(138, 85, 8.5), '#fb7185'],
         [E(100, 83, 17, 12), '#f472b6'],
         [E(94, 83, 2, 3.5), K], [E(106, 83, 2, 3.5), K],
-        [eye(78, 64, 3.8), K], [eye(122, 64, 3.8), K],
+        [eye(78, 64, 3.8), K, 'eye'], [eye(122, 64, 3.8), K, 'eye'],
         ['M 87 100 Q 100 104 113 100 Q 111 112 100 112 Q 89 112 87 100 Z', RED],
         [bloom(147.5, 27.5, 7, 18), '#fff'],
         [C(147.5, 27.5, 6), YELLOW],
@@ -429,10 +430,11 @@
   function tileSvg(P) {
     const svg = mk('svg', { viewBox: '-6 -6 212 212' });
     for (const p of P.parts) {
-      mk('path', {
+      const path = mk('path', {
         d: p[0], fill: p[1] === K ? INK : p[1] || 'none', stroke: INK, 'stroke-width': 5,
         'stroke-linecap': 'round', 'stroke-linejoin': 'round',
       }, svg);
+      if (p[2]) path.setAttribute('class', p[2]);
     }
     if (P.special) mk('text', { x: -10, y: 28, 'font-size': 44 }, svg).textContent = '⭐';
     return svg;
@@ -462,6 +464,7 @@
     title: 'Coloring',
     chip: '🎨',
     accent: ACCENT,
+    place: 'art',
     subtitle: 'Your crayon stays inside the lines',
     coloring: true,
     count: PICS.length,

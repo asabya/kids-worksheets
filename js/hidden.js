@@ -455,6 +455,7 @@
     title: 'Hidden Picture',
     chip: '🔍',
     accent: ACCENT,
+    place: 'puzzles',
     subtitle: 'new every time',
     fresh: true,
     coloring: true,

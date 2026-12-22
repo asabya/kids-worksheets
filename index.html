@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Trace &amp; Write">
-  <meta name="theme-color" content="#d4b087">
+  <meta name="theme-color" content="#6fd0ff">
   <meta name="description" content="Free ABC, 123 and Bengali alphabet handwriting worksheets for tablets and phones, with a finger or a touch pen: trace and write capital and small letters, English and Bengali numbers, and the Bengali বর্ণমালা.">
   <title>Trace &amp; Write · ABC and 123 handwriting worksheets</title>
   <meta property="og:type" content="website">
@@ -28,74 +28,35 @@
 </head>
 <body>
   <section id="home" hidden>
-    <header class="label">
-      <h1><span class="sr">Trace &amp; Write</span><svg id="title-ink" aria-hidden="true"></svg></h1>
-      <p>Trace the dots with a touch pen or finger, then write it on your own.</p>
-      <p class="stars" id="stars-total"></p>
-    </header>
-
-    <nav class="shelf" id="shelf" aria-label="Books"></nav>
-
-    <div class="set" id="set-upper">
-      <div class="set-head">
-        <h2><span class="chip chip-upper">ABC</span> Capital Letters</h2>
-        <span class="count" id="count-upper"></span>
+    <div id="garden">
+      <div class="scene">
+        <div class="sun"></div>
+        <svg class="cloud c1" viewBox="0 0 120 60" aria-hidden="true"><path d="M20 56a18 18 0 0 1 2-36a26 26 0 0 1 48-8a22 22 0 0 1 30 16a14 14 0 0 1 0 28Z"/></svg>
+        <svg class="cloud c2" viewBox="0 0 120 60" aria-hidden="true"><path d="M20 56a18 18 0 0 1 2-36a26 26 0 0 1 48-8a22 22 0 0 1 30 16a14 14 0 0 1 0 28Z"/></svg>
+        <svg class="cloud c3" viewBox="0 0 120 60" aria-hidden="true"><path d="M20 56a18 18 0 0 1 2-36a26 26 0 0 1 48-8a22 22 0 0 1 30 16a14 14 0 0 1 0 28Z"/></svg>
+        <svg class="hills" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 34Q22 18 48 32T100 26V100H0Z" fill="#a5e86a"/>
+          <path d="M0 58Q30 44 60 56T100 50V100H0Z" fill="#6fd65c"/>
+          <path d="M0 86Q34 78 62 85T100 82V100H0Z" fill="#3fbf5a"/>
+        </svg>
+        <header>
+          <button id="daisy" aria-label="Daisy the Piglet"></button>
+          <h1 id="garden-title"><span class="sr">Trace &amp; Write</span></h1>
+        </header>
+        <nav id="places" aria-label="Places"></nav>
+        <div class="bed"><div id="flowers" aria-hidden="true"></div><p id="flower-count"></p></div>
       </div>
-      <nav class="grid" id="grid-upper"></nav>
-    </div>
-
-    <div class="set" id="set-lower">
-      <div class="set-head">
-        <h2><span class="chip chip-lower">abc</span> Small Letters</h2>
-        <span class="count" id="count-lower"></span>
-      </div>
-      <nav class="grid" id="grid-lower"></nav>
-    </div>
-
-    <div class="set" id="set-en">
-      <div class="set-head">
-        <h2><span class="chip chip-en">123</span> Numbers <small>1 to 20</small></h2>
-        <span class="count" id="count-en"></span>
-      </div>
-      <nav class="grid" id="grid-en"></nav>
-    </div>
-
-    <div class="set" id="set-bn">
-      <div class="set-head">
-        <h2 lang="bn"><span class="chip chip-bn">১২৩</span> বাংলা সংখ্যা <small>১ থেকে ২০</small></h2>
-        <span class="count" id="count-bn"></span>
-      </div>
-      <nav class="grid" id="grid-bn"></nav>
-    </div>
-
-    <div class="set" id="set-sw">
-      <div class="set-head">
-        <h2 lang="bn"><span class="chip chip-sw">অআই</span> স্বরবর্ণ <small>১১টি বর্ণ</small></h2>
-        <span class="count" id="count-sw"></span>
-      </div>
-      <nav class="grid" id="grid-sw"></nav>
-    </div>
-
-    <div class="set" id="set-bj">
-      <div class="set-head">
-        <h2 lang="bn"><span class="chip chip-bj">কখগ</span> ব্যঞ্জনবর্ণ <small>৩৯টি বর্ণ</small></h2>
-        <span class="count" id="count-bj"></span>
-      </div>
-      <nav class="grid" id="grid-bj"></nav>
-    </div>
-
-    <div id="extra-sets"></div>
-
     <footer class="foot">
       <p>Your writing is saved on this device. Tip: in the Share or ⋮ menu, tap <b>Add to Home Screen</b> to use it like an app.</p>
       <p class="views"><img id="views" alt="page views" height="20"></p>
     </footer>
+    </div>
   </section>
 
   <section id="sheet" hidden>
     <header class="toolbar">
       <div class="group">
-        <a class="btn" href="#/" aria-label="All pages" title="All pages">🏠</a>
+        <a class="btn" id="btn-home" href="#/" aria-label="All pages" title="All pages">🏠</a>
         <button class="btn" id="btn-prev" aria-label="Previous page" title="Previous page">◀</button>
         <div class="title" id="sheet-title"></div>
         <button class="btn" id="btn-next" aria-label="Next page" title="Next page">▶</button>
@@ -136,6 +97,7 @@
   <script src="js/copy.js"></script>
   <script src="js/hidden.js"></script>
   <script src="js/hunt.js"></script>
+  <script src="js/garden.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

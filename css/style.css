@@ -1,7 +1,7 @@
-/* Trace & Write looks like the child's own exercise book: a brown paper
-   cover outside, white ruled pages inside, gold star stickers for pages
-   that are done. Andika (SIL Open Font License, fonts/OFL.txt) was made for
-   children learning to read: its a and g are the ones they learn to write. */
+/* Trace & Write: the home page is a bright garden where Daisy the Piglet
+   lives. A worksheet lies on a brown paper cover, and pages that are done get
+   a gold star sticker. Andika (SIL Open Font License, fonts/OFL.txt) was made
+   for children learning to read: its a and g are the ones they learn to write. */
 
 @font-face {
   font-family: "Andika";
@@ -19,7 +19,6 @@
 :root {
   --kraft: #d4b087;
   --kraft-edge: rgba(74, 54, 29, .42);
-  --kraft-ink: #4a361d;
   --paper: #ffffff;
   --graphite: #2a2b30;
   --soft: #5b5e66;
@@ -28,12 +27,9 @@
   --gold: #f6b400;
   --ink: var(--graphite);
   --muted: var(--soft);
-  --upper: #6366f1;
-  --lower: #f97316;
-  --en: #16a34a;
-  --bn: #db2777;
-  --sw: #ea580c;
-  --bj: #0891b2;
+  --sky: #6fd0ff;
+  --grass: #3fbf5a;
+  --line: #2b2350; /* outlines and words in the garden */
   font-family: "Andika", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, sans-serif;
   color: var(--ink);
 }
@@ -42,10 +38,7 @@
 
 html, body {
   margin: 0;
-  /* Brown paper: a few short fibres over the kraft colour. */
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .22' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .19 0 0 0 0 .06 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E"),
-    var(--kraft);
+  background: var(--sky);
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -53,6 +46,10 @@ html, body {
 }
 
 body.on-sheet {
+  /* Brown paper: a few short fibres over the kraft colour. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .22' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .19 0 0 0 0 .06 0 0 0 .55 -.2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E"),
+    var(--kraft);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -88,179 +85,167 @@ button, .btn { font: inherit; }
   filter: drop-shadow(0 1px .6px rgba(110, 70, 0, .5));
 }
 
-/* ---------------- Home ---------------- */
+/* ---------------- Home: the garden ---------------- */
 
-#home {
-  max-width: 940px;
-  margin: 0 auto;
-  padding: max(26px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 40px max(20px, env(safe-area-inset-left));
-}
+body.on-screen { overflow: hidden; }
 
-/* The name label stuck on the cover. */
-.label {
-  max-width: 640px;
-  margin: 4px auto 30px;
-  padding: 18px 26px 16px;
-  background: var(--paper);
-  border: 7px double var(--margin);
-  border-radius: 22px;
-  box-shadow: 0 3px 0 var(--kraft-edge);
-  transform: rotate(-.8deg);
-  text-align: center;
+#home { color: var(--line); }
+#home svg { display: block; overflow: visible; }
+#home h1, #home h2 { margin: 0; line-height: 1.1; }
+
+#garden { background: var(--grass); }
+.scene {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 640px;
+  overflow: hidden;
+  background: var(--sky);
 }
-.label h1 { margin: 0; line-height: 0; }
-#title-ink { display: block; width: 100%; height: auto; }
-.label p { margin: 10px 0 0; font-size: 18px; line-height: 1.35; color: var(--soft); text-wrap: balance; }
-.label .stars {
+.sun {
+  position: absolute;
+  right: -80px; top: -110px;
+  width: 170px; height: 170px;
+  border-radius: 50%;
+  background: #ffd23f;
+  box-shadow: 0 0 0 26px rgba(255, 226, 122, .55), 0 0 0 56px rgba(255, 226, 122, .3);
+}
+.cloud { position: absolute; fill: #fff; opacity: .95; }
+.c1 { left: 3%; top: 17%; width: 150px; }
+.c2 { left: 60%; top: 21%; width: 110px; }
+.c3 { left: 36%; top: 1%; width: 90px; }
+.hills { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.scene header {
+  position: absolute;
+  left: 4%; right: 4%;
+  top: max(26px, env(safe-area-inset-top));
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-weight: 700;
-  color: var(--graphite);
+  gap: 2%;
 }
-
-#title-ink.writing path {
-  stroke-dasharray: 1 1;
-  animation: write .5s linear both;
-}
-@keyframes write {
-  0% { stroke-dashoffset: 1; opacity: 0; }
-  1% { opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 1; }
-}
-
-/* The shelf: one exercise book for each set. */
-.shelf {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 18px 14px;
-  margin: 0 0 34px;
-}
-.book {
-  position: relative;
-  aspect-ratio: 5 / 6;
-  display: grid;
-  place-items: center;
-  padding: 14% 9% 14% 20%;
+#garden-title { flex: 1; }
+#garden-title svg { width: 100%; height: auto; }
+#daisy {
+  flex: 0 0 25%;
+  padding: 0;
   border: 0;
-  border-radius: 3px 12px 12px 3px;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, .22) 0 12px, rgba(255, 255, 255, .2) 12px 14px, transparent 14px),
-    var(--accent);
-  box-shadow: 0 4px 0 var(--kraft-edge);
-  color: var(--graphite);
+  background: none;
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform .1s ease, box-shadow .1s ease;
 }
-/* Sideways the books lie wider, so the sets start on the first screen. */
-@media (min-width: 900px) { .book { aspect-ratio: 4 / 3; padding: 8% 8% 8% 16%; } }
-.book::before {
-  content: "";
+#daisy svg { width: 100%; height: auto; }
+
+#places {
   position: absolute;
-  left: 5px; top: 10px; bottom: 10px;
-  border-left: 2px dashed rgba(255, 255, 255, .55);
+  inset: 23% 3% 12%;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  place-items: center;
 }
-.book:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--kraft-edge); }
-.book-label {
-  width: 100%;
+.place, .choice {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 8px 4px 7px;
-  background: var(--paper);
-  border: 4px double var(--accent);
-  border-radius: 9px;
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
 }
-.book-chip { font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--accent); }
-.book-title { font-size: 15px; font-weight: 700; line-height: 1.15; text-align: center; }
-.book-count { display: flex; align-items: center; gap: 3px; font-size: 13px; color: var(--soft); }
-.book-count .sticker { width: 16px; height: 16px; }
-
-/* Each set is a ruled page with a red margin. */
-.set {
-  position: relative;
-  padding: 20px 20px 26px 64px;
-  margin-bottom: 30px;
-  border-radius: 4px;
-  background: var(--paper);
-  box-shadow:
-    0 2px 0 var(--kraft-edge),
-    6px 8px 0 -2px #f6efe1,
-    6px 8px 0 0 var(--kraft-edge);
-  scroll-margin-top: max(16px, env(safe-area-inset-top));
-}
-.set::before {
-  content: "";
-  position: absolute;
-  top: 0; bottom: 0; left: 40px;
-  width: 2px;
-  background: var(--margin);
-  box-shadow: 5px 0 0 var(--margin);
-  opacity: .5;
-}
-.set-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 16px;
-}
-.set h2 {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  margin: 0;
-  font-size: 25px;
+.place { width: min(84%, 36vh); }
+.land, .pic { width: 100%; height: auto; }
+.pill {
+  padding: 5px 18px 7px;
+  background: #fff;
+  border: 4px solid var(--line);
+  border-radius: 99px;
+  font-size: 24px;
+  font-weight: 700;
   line-height: 1.2;
+  white-space: nowrap;
 }
-.set h2 small { font-size: 16px; font-weight: 400; color: var(--soft); }
-.count {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.place .pill { position: relative; margin-top: -14px; font-size: 28px; }
+
+.bed { position: absolute; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); text-align: center; }
+#flowers { display: flex; justify-content: center; align-items: flex-end; padding: 0 12px; }
+.flower { flex: 0 1 38px; min-width: 0; margin: 0 -2px var(--h); transform-origin: 50% 100%; }
+#flower-count { margin: 2px 0 0; font-size: 18px; font-weight: 700; }
+
+.foot { padding: 14px 20px max(24px, env(safe-area-inset-bottom)); text-align: center; font-size: 15px; }
+.foot p { margin: 0 0 10px; }
+.views { min-height: 20px; opacity: 0; transition: opacity .3s; }
+.views.ready { opacity: 1; }
+
+/* Sideways the four places stand in a row. */
+@media (orientation: landscape) {
+  .scene { min-height: 520px; }
+  .sun { right: -50px; top: -50px; width: 190px; height: 190px; }
+  .scene header { left: 14%; right: 18%; }
+  #daisy { flex-basis: min(23%, 24vh); }
+  #places { inset: 36% 2% 18%; inset: 36vh 2% 18vh; grid-template: 1fr / repeat(4, 1fr); }
+  .place { width: min(94%, 36vh); }
+  .place:nth-child(odd) { margin-top: -28px; }
+  .place:nth-child(even) { margin-top: 28px; }
+}
+
+/* A place with its sets, or a set with its pages, over the garden. */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: max(22px, env(safe-area-inset-top)) 28px max(28px, env(safe-area-inset-bottom));
+  background: var(--place);
+}
+.screen header { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
+.screen header > .land, .screen header > .pic { flex: none; width: 104px; height: 104px; }
+.screen h2 { flex: 1; font-size: 44px; }
+.screen h2 small { display: block; margin-top: 4px; font-size: 18px; font-weight: 400; }
+.back {
   flex: none;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--soft);
-}
-.count .sticker { width: 22px; height: 22px; }
-.chip {
-  align-self: center;
-  padding: 3px 9px 4px;
-  border-radius: 7px;
-  font-size: 15px;
-  font-weight: 700;
-  color: #fff;
-}
-.chip-upper { background: var(--upper); }
-.chip-lower { background: var(--lower); }
-.chip-en { background: var(--en); }
-.chip-bn { background: var(--bn); }
-.chip-sw { background: var(--sw); }
-.chip-bj { background: var(--bj); }
-.chip-extra { background: var(--accent); padding: 2px 7px 3px; }
-
-.grid {
+  width: 84px; height: 84px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: 12px;
+  place-items: center;
+  background: #fff;
+  border: 5px solid var(--line);
+  border-radius: 50%;
+  touch-action: manipulation;
+}
+.back svg { width: 50%; }
+.count { display: flex; align-items: center; gap: 6px; flex: none; font-size: 22px; font-weight: 700; }
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 26px 5%;
+  min-height: calc(100% - 130px);
+}
+.choice { width: min(42%, 34vh); }
+.choices.many .choice { width: min(40%, 19vh); }
+.choice .pill { margin-top: 6px; }
+@media (orientation: landscape) {
+  .choice { width: min(29%, 27vh); }
+  .choices.many .choice { width: min(29%, 22vh); }
 }
 
+.pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 18px;
+}
 .tile {
   position: relative;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border: 2px solid #e6dcca;
-  border-radius: 12px;
+  border: 4px solid var(--line);
+  border-radius: 24px;
   background: var(--paper);
+  color: var(--accent);
   text-decoration: none;
-  transition: transform .12s ease, border-color .12s ease;
+  touch-action: manipulation;
 }
 /* Letters sit on the worksheet's four lines (they match the svg's 0, 50,
    100 and 150 glyph lines). */
@@ -272,24 +257,64 @@ button, .btn { font: inherit; }
     linear-gradient(#efae88, #efae88) 0 80% / 100% 2px no-repeat,
     var(--paper);
 }
-#grid-upper .tile { color: var(--upper); }
-#grid-lower .tile { color: var(--lower); }
-#grid-en .tile { color: var(--en); }
-#grid-bn .tile { color: var(--bn); }
-#grid-sw .tile { color: var(--sw); }
-#grid-bj .tile { color: var(--bj); }
-.grid-extra .tile { color: var(--accent); }
-.tile-emoji { font-size: 46px; line-height: 1; }
-.tile svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
-.tile:active { transform: scale(.94); }
-@media (hover: hover) { .tile:hover { border-color: currentColor; } }
-.badge { position: absolute; top: 4px; right: 6px; font-size: 18px; }
-.badge.star { top: -11px; right: -11px; width: 36px; height: 36px; transform: rotate(14deg); }
-.tile .badge.star svg { position: static; inset: auto; width: 100%; height: 100%; }
+.tile-emoji { font-size: 62px; line-height: 1; }
+.tile > svg { position: absolute; inset: 14%; width: 72%; height: 72%; }
+.badge { position: absolute; top: 4px; right: 8px; font-size: 22px; }
+.badge.star { top: -13px; right: -13px; width: 46px; height: 46px; transform: rotate(14deg); }
+.badge.star svg { width: 100%; height: 100%; }
 
-.foot { text-align: center; color: var(--kraft-ink); font-size: 15px; margin-top: 30px; }
-.views { min-height: 20px; opacity: 0; transition: opacity .3s; }
-.views.ready { opacity: 1; }
+/* Tapped things squash at once, then spring back. */
+.place, .choice, .tile { transition: transform .35s cubic-bezier(.3, 1.9, .5, 1); }
+.place:active, .choice:active, .tile:active { transform: scale(1.06, .88); transition-duration: .08s; }
+
+/* Movement in the garden. Nothing here runs while a worksheet is open. */
+.eye { transform-box: fill-box; transform-origin: center; }
+.arm { transform-origin: 62px 132px; }
+@media (prefers-reduced-motion: no-preference) {
+  .write path { stroke-dasharray: 1 1; animation: write .32s ease-out both; }
+  .cloud { animation: drift 26s ease-in-out infinite alternate; }
+  #daisy .eye { animation: blink 4.6s infinite; }
+  #garden .rock { animation: rock 4s ease-in-out infinite alternate; transform-origin: 100px 180px; }
+  .flower.grow { animation: grow .9s .25s cubic-bezier(.3, 1.7, .5, 1) both; }
+  .screen.opening { animation: open .42s cubic-bezier(.2, .7, .2, 1); }
+  .arm.wave { animation: wave .42s ease-in-out 6 alternate; }
+  .land.hop { animation: hop .7s ease-in-out; transform-origin: 50% 100%; }
+  svg.jump { animation: jump .7s ease-out; transform-origin: 50% 95%; }
+  svg.spin { animation: spin .7s cubic-bezier(.4, 0, .2, 1); }
+  svg.giggle { animation: giggle .55s linear; transform-origin: 50% 95%; }
+}
+@keyframes write {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes drift { from { transform: translateX(-20px); } to { transform: translateX(50px); } }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.1); } }
+@keyframes rock { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes grow { from { transform: scale(.05); } to { transform: none; } }
+@keyframes open {
+  from { clip-path: circle(60px at var(--x) var(--y)); }
+  to { clip-path: circle(150% at var(--x) var(--y)); }
+}
+@keyframes wave { from { transform: rotate(-6deg); } to { transform: rotate(20deg); } }
+@keyframes hop {
+  0%, 100% { transform: none; }
+  20% { transform: scale(1.08, .9); }
+  50% { transform: translateY(-12px) scale(.96, 1.06); }
+  80% { transform: scale(1.05, .94); }
+}
+@keyframes jump {
+  0%, 100% { transform: none; }
+  15% { transform: scale(1.12, .82); }
+  50% { transform: translateY(-24px) scale(.95, 1.08); }
+  85% { transform: scale(1.08, .9); }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes giggle {
+  0%, 100% { transform: none; }
+  20%, 60% { transform: rotate(-7deg); }
+  40%, 80% { transform: rotate(7deg); }
+}
 
 /* ---------------- Worksheet ---------------- */
 
@@ -510,20 +535,17 @@ body.coloring #colors { order: 3; margin: 0 auto; }
 
 @media (prefers-reduced-motion: reduce) {
   #confetti span { display: none; }
-  .stick, .book, .tile { transition: none; }
+  .stick, .place, .choice, .tile { transition: none; }
 }
 
-/* Small screens: three books in a row, a compact toolbar. */
+/* Small screens: smaller labels, a compact toolbar. */
 @media (max-width: 620px) {
-  #home { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-  .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
-  .book { padding: 12% 5% 12% 18%; }
-  .book-label { padding: 6px 2px 5px; }
-  .book-chip { font-size: 22px; }
-  .book-title { font-size: 13px; }
-  .set { padding: 18px 16px 22px 44px; }
-  .set::before { left: 24px; }
-  .grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .pill, .place .pill { padding: 3px 11px 4px; border-width: 3px; font-size: 17px; }
+  .screen { padding-left: 16px; padding-right: 16px; }
+  .screen h2 { font-size: 26px; }
+  .screen header > .pic, .screen header > .land { width: 60px; height: 60px; }
+  .back { width: 60px; height: 60px; }
+  .pages { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px; }
   .toolbar { justify-content: center; }
   /* A full row of buttons shrinks a little, and a long title is cut short,
      so that neither reaches past the screen. */

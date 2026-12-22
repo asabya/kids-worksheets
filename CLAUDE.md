@@ -20,6 +20,8 @@ node -e "new Function(require('fs').readFileSync('js/app.js','utf8'))"   # synta
 ```
 
 Pages are routed as `#/<set id>/<page index>`, e.g. `index.html#/color/0`.
+`#/<place id>` (`abc`, `bangla`, `art`, `puzzles`) and `#/<set id>` open that
+part of the home page.
 To see a page at iPad size without a device, use headless Chrome:
 
 ```sh
@@ -47,17 +49,20 @@ is an IIFE that shares data through `window`:
   `BANGLA` (letters, picture words, stroke starts in the same glyph units).
 - `js/lines.js`, `js/matching.js`, `js/drawing.js`, `js/coloring.js` each push
   one **extra set** onto `window.EXTRA_SETS`. These must load before `js/app.js`.
+- `js/garden.js` → `window.GARDEN`: the home page (places, set pictures, Daisy,
+  flowers, page lists). `app.js` calls `GARDEN.show(view, sets, tile)`.
 - `js/app.js` holds everything else: the built-in sets (capital and small
   letters, English and Bengali numbers, স্বরবর্ণ, ব্যঞ্জনবর্ণ), page builders,
-  the ink layer, toolbar, home grid, storage and hash routing.
+  the ink layer, toolbar, storage and hash routing.
 
 ### Extra sets (the plug-in contract)
 
 The contract is documented at the top of `js/app.js` (`MODES`, `EXTRAS`):
-`{ id, title, chip, accent, subtitle?, count, label(i), tile(i), build(svg, i, api), fresh?, onInk?, coloring? }`.
+`{ id, title, chip, accent, place, subtitle?, count, label(i), tile(i), build(svg, i, api), fresh?, onInk?, coloring? }`.
 A new set needs no changes to `app.js`: add a file, register it and add its
-`<script>` tag before `app.js`. `build` draws into the page `<svg>` (viewBox
-`0 0 1000 1333`) through the `api` object: the `el` element maker, stroke-font
+`<script>` tag before `app.js`. `place` puts it in one of the garden's places;
+its picture goes in `PIC` in `js/garden.js` (without one, the chip is shown).
+`build` draws into the page `<svg>` (viewBox `0 0 1000 1333`) through the `api` object: the `el` element maker, stroke-font
 text, writing rows, `header`, `pageNumber`, random helpers, `toast` and
 `celebrate`. `fresh` pages are new each time they open and are never saved.
 `onInk` runs after each stroke, undo and clear (matching uses it to tick

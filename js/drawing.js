@@ -376,6 +376,7 @@
     title: 'Draw Step by Step',
     chip: '🖍️',
     accent: ACCENT,
+    place: 'art',
     subtitle: 'Follow the steps, trace, then draw your own',
     count: ALL.length + 1,
     fresh: (i) => i === 0,

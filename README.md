@@ -95,20 +95,30 @@ stylus:
 - with a pen, pressure changes the line thickness,
 - palm rejection turns on as soon as a pen is used (☝️ lets fingers draw again),
 - 🧽 eraser (touch a line to remove it), ↩️ undo, 🗑️ clear page,
-- ⭐ marks the page as done and shows on the home grid.
+- ⭐ marks the page as done: it gets a star, and a flower grows in the garden.
 
 Writing is saved per page in the browser (localStorage) on that device.
 
 ## The look
 
-The app looks like the child's own exercise book. The home page is a brown
-paper cover with a name label, where the title writes itself on the
-worksheet's four lines. Below it is a shelf of exercise books, one for each
-set (tap one to turn to it), and then each set as a ruled page with a red
-margin. Pages that are done get a gold star sticker. On a worksheet, the pencil
-colours stand in a strip and the one in use is pulled up. On coloring pages
-they are crayons. The text is set in Andika (SIL Open Font License,
-`fonts/OFL.txt`), a font made for children learning to read.
+The home page is a bright garden where Daisy the Piglet lives. The title writes
+itself in the letters the child traces, and Daisy waves (tap her: she jumps,
+spins or giggles). There are four places to tap, and each opens to its sets:
+
+- **ABC & 123** (treehouse): capital letters, small letters and numbers,
+- **বাংলা** (boat): বাংলা সংখ্যা, স্বরবর্ণ and ব্যঞ্জনবর্ণ,
+- **Art** (tent): Tracing Lines, Draw Step by Step, Coloring, Copy the Pattern,
+- **Puzzles** (burrow): Matching, Mazes, Connect the Dots, Hidden Picture,
+  Letter Hunt.
+
+A set opens to its pages. Pages that are done get a gold star sticker, and each
+one grows a flower in the garden. Nothing moves by itself while a worksheet is
+open, and the iPad's Reduce Motion setting turns the movement off.
+
+A worksheet lies on a brown paper cover. The pencil colours stand in a strip and
+the one in use is pulled up. On coloring pages they are crayons. The text is set
+in Andika (SIL Open Font License, `fonts/OFL.txt`), a font made for children
+learning to read.
 
 ## Run locally
 
@@ -146,9 +156,10 @@ edit `COUNTER` at the top of `js/app.js`.
 
 | File | What it does |
 | --- | --- |
-| `index.html` | Page shell: home grid and worksheet view |
+| `index.html` | Page shell: garden home page and worksheet view |
 | `js/glyphs.js` | Single-stroke print letters in writing order |
 | `js/app.js` | Worksheet layout, the big letter page for phones, Pencil drawing, saving, routing, counter |
+| `js/garden.js` | Home page: the garden, its places and pictures, Daisy, the flowers |
 | `js/lines.js` | Tracing Lines pages |
 | `js/matching.js` | Matching pages, built anew each time, and the line checker |
 | `js/drawing.js` | Step-by-step drawings and Daisy the Piglet |
@@ -160,7 +171,7 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/hunt.js` | Letter Hunt pages: look-alike letters and the circle checker |
 | `tools/pen-test.html` | Test page that draws with a pretend Pencil (see its comment) |
 | `tools/link-preview.html`, `img/link-preview.png` | The picture shown when the link is shared, and the page that makes it (see its comment) |
-| `css/style.css` | Styles: the exercise-book look, toolbar, pencils and crayons |
+| `css/style.css` | Styles: the garden and its movement, worksheet, toolbar, pencils and crayons |
 | `fonts/` | Andika, regular and bold (Latin subset), and its licence |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
 | `docs/screenshots/` | The pictures at the top of this README, taken at iPad size (820 × 1180) |
@@ -173,7 +184,8 @@ A set lives in its own file, loaded in `index.html` before `js/app.js`, and
 pushes itself onto `window.EXTRA_SETS`. The comment above `EXTRAS` in
 `js/app.js` describes the fields, and `api` (just above `buildSheet`) lists the
 drawing helpers a set can use. A set with `fresh` builds a new page every time
-it opens and does not save writing on it.
+it opens and does not save writing on it. `place` says which part of the garden
+it is in; draw its picture in `PIC` in `js/garden.js`, or it shows its `chip`.
 
 ## License
 

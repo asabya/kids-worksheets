@@ -433,6 +433,7 @@
     title: 'Copy the Pattern',
     chip: '📐',
     accent: ACCENT,
+    place: 'art',
     subtitle: 'new every time',
     fresh: true,
     count: PAGES.length,

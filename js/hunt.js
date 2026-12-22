@@ -336,6 +336,7 @@
     title: 'Letter Hunt',
     chip: '🔎',
     accent: ACCENT,
+    place: 'puzzles',
     subtitle: 'new every time',
     fresh: true,
     count: KINDS.length,

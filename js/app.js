@@ -32,18 +32,21 @@
   const BN_FONT = '"Kohinoor Bangla", "Bangla Sangam MN", "Noto Sans Bengali", "Hind Siliguri", sans-serif';
 
   const MODES = {
-    upper: { title: 'Capital Letters', count: 26, label: (i) => LETTERS[i] },
-    lower: { title: 'Small Letters', count: 26, label: (i) => LETTERS[i].toLowerCase() },
-    en: { title: 'Numbers', count: 20, label: (i) => String(i + 1), accent: '#16a34a', tint: '#ecfdf3', word: (i) => EN_WORDS[i] },
-    bn: { title: 'বাংলা সংখ্যা', count: 20, label: (i) => toBn(i + 1), accent: '#db2777', tint: '#fdf2f8', word: (i) => BN_WORDS[i], bengali: true },
-    sw: { title: 'স্বরবর্ণ', count: BANGLA.vowels.length, label: (i) => BANGLA.vowels[i].ch, letters: BANGLA.vowels, accent: '#ea580c', tint: '#fff7ed', bengali: true },
-    bj: { title: 'ব্যঞ্জনবর্ণ', count: BANGLA.consonants.length, label: (i) => BANGLA.consonants[i].ch, letters: BANGLA.consonants, accent: '#0891b2', tint: '#ecfeff', bengali: true },
+    upper: { title: 'Capital Letters', place: 'abc', accent: '#6366f1', count: 26, label: (i) => LETTERS[i] },
+    lower: { title: 'Small Letters', place: 'abc', accent: '#f97316', count: 26, label: (i) => LETTERS[i].toLowerCase() },
+    en: { title: 'Numbers', place: 'abc', count: 20, label: (i) => String(i + 1), accent: '#16a34a', tint: '#ecfdf3', word: (i) => EN_WORDS[i] },
+    bn: { title: 'বাংলা সংখ্যা', place: 'bangla', count: 20, label: (i) => toBn(i + 1), accent: '#db2777', tint: '#fdf2f8', word: (i) => BN_WORDS[i], bengali: true },
+    sw: { title: 'স্বরবর্ণ', place: 'bangla', count: BANGLA.vowels.length, label: (i) => BANGLA.vowels[i].ch, letters: BANGLA.vowels, accent: '#ea580c', tint: '#fff7ed', bengali: true },
+    bj: { title: 'ব্যঞ্জনবর্ণ', place: 'bangla', count: BANGLA.consonants.length, label: (i) => BANGLA.consonants[i].ch, letters: BANGLA.consonants, accent: '#0891b2', tint: '#ecfeff', bengali: true },
   };
   // Extra sets (js/lines.js, js/matching.js, js/drawing.js) push themselves
   // onto window.EXTRA_SETS before this file runs. Each one is
-  //   { id, title, chip, accent, count, label(i), tile(i), build(svg, i, api),
+  //   { id, title, chip, accent, place, count, label(i), tile(i), build(svg, i, api),
   //     fresh?, onInk?(strokes, svg, api), coloring? }
-  // id: lowercase letters only, used in the URL (#/<id>/<i>).
+  // id: lowercase letters only, used in the URL (#/<id>/<i>). Not the id of a
+  //   place in js/garden.js.
+  // place: where the set lives on the home page: 'abc', 'bangla', 'art' or
+  //   'puzzles'. Its picture there is PIC[id] in js/garden.js, or else the chip.
   // tile(i): an Element (an <svg> is sized to fit) or a short string (emoji).
   // build: draws page i into the page <svg> (PW x PH units) with `api` below.
   // fresh: a new random page each time it opens; its writing is not saved,
@@ -1267,35 +1270,6 @@
     return span;
   }
 
-  // A home section for each extra set, after the built-in ones.
-  function buildExtraSections() {
-    const box = $('#extra-sets');
-    if (box.childElementCount) return;
-    for (const M of EXTRAS) {
-      const set = document.createElement('div');
-      set.className = 'set';
-      set.id = `set-${M.id}`;
-      set.style.setProperty('--accent', M.accent || '#6366f1');
-      set.innerHTML = `<div class="set-head"><h2><span class="chip chip-extra"></span> <span class="set-title"></span></h2>`
-        + `<span class="count" id="count-${M.id}"></span></div><nav class="grid grid-extra" id="grid-${M.id}"></nav>`;
-      set.querySelector('.chip').textContent = M.chip || '';
-      set.querySelector('.set-title').textContent = M.title;
-      if (M.subtitle) {
-        const sm = document.createElement('small');
-        sm.textContent = M.subtitle;
-        set.querySelector('h2').appendChild(sm);
-      }
-      box.appendChild(set);
-    }
-  }
-
-  // The built-in sets' cover colours and chips (the extras bring their own).
-  const COVERS = {
-    upper: ['#6366f1', 'ABC'], lower: ['#f97316', 'abc'], en: ['#16a34a', '123'],
-    bn: ['#db2777', '১২৩'], sw: ['#ea580c', 'অআই'], bj: ['#0891b2', 'কখগ'],
-  };
-  const hasBn = (str) => /[\u0980-\u09ff]/.test(str);
-
   // A gold star sticker, drawn once and copied wherever a star is earned.
   const STAR = (() => {
     const pts = [];
@@ -1307,99 +1281,32 @@
     return `<svg class="sticker" viewBox="-13 -13 26 26" aria-hidden="true"><path d="M${pts.join(' L')}Z"/></svg>`;
   })();
 
-  // The app's name, written with the same letters the child traces, on the
-  // same four lines as the worksheet rows. It writes itself the first time
-  // the home page opens.
-  const AMPERSAND = 'M70 100 L24 40 C12 24 18 2 36 2 C52 2 58 18 50 30 C42 42 14 54 12 74 C10 92 22 101 37 101 C52 101 62 92 70 76';
-  let titleWritten = false;
-  function writeTitle() {
-    const svg = $('#title-ink');
-    if (svg.childElementCount) return;
-    const gap = 46;
-    const wT = textWidth('Trace');
-    const xA = wT + gap;
-    const xW = xA + 72 + gap;
-    const total = xW + textWidth('Write');
-    svg.setAttribute('viewBox', `-24 -14 ${total + 48} 178`);
-    const rule = (y, c) => el('line', { x1: -3000, x2: 3000, y1: y, y2: y, stroke: c, 'stroke-width': 2.4, class: 'rule' }, svg);
-    rule(0, '#e8915f'); rule(50, '#7cc0e0'); rule(100, '#7cc0e0'); rule(150, '#e8915f');
-    const ink = { color: '#2a2b30', sw: 9 };
-    const paths = drawText(svg, 'Trace', 0, 0, 1, ink).map((p) => p.el);
-    drawText(svg, ' ', xA, 0, 1, ink); // an empty group, styled like the letters
-    paths.push(el('path', { d: AMPERSAND }, svg.lastChild));
-    paths.push(...drawText(svg, 'Write', xW, 0, 1, ink).map((p) => p.el));
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (titleWritten || still) return;
-    titleWritten = true;
-    svg.classList.add('writing');
-    let t = 0.25;
-    for (const p of paths) {
-      const len = p.getTotalLength();
-      p.setAttribute('pathLength', '1');
-      p.style.animationDelay = `${t.toFixed(2)}s`;
-      p.style.animationDuration = `${(0.12 + len / 900).toFixed(2)}s`;
-      t += 0.1 + len / 1100;
-    }
+  // The link to one page, with its star or a pencil if it has been started.
+  function pageTile(mode, i, done) {
+    const M = MODES[mode];
+    const ch = M.label(i);
+    const a = document.createElement('a');
+    a.className = 'tile';
+    if (mode === 'upper' || mode === 'lower') a.classList.add('ruled');
+    a.href = `#/${mode}/${i}`;
+    a.setAttribute('aria-label', `${M.title}: ${ch}`);
+    a.appendChild(M.extra ? extraTile(M, i)
+      : isAlphabet(mode) ? bnTile(ch) : glyphTile(ch, isNumbers(mode)));
+    if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', `<span class="badge star">${STAR}</span>`);
+    else if (store.get(sheetKey(mode, i), null) || store.get(bigKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
+    return a;
   }
 
-  // One exercise book per set. Tapping a book turns to its section.
-  function buildShelf(done) {
-    const shelf = $('#shelf');
-    shelf.innerHTML = '';
-    for (const mode of Object.keys(MODES)) {
-      const M = MODES[mode];
-      const [accent, chip] = COVERS[mode] || [M.accent || '#6366f1', M.chip || ''];
-      let n = 0;
-      for (let i = 0; i < M.count; i++) if (done.has(`${mode}:${i}`)) n++;
-      const b = document.createElement('button');
-      b.className = 'book';
-      b.style.setProperty('--accent', accent);
-      b.innerHTML = '<span class="book-label"><span class="book-chip"></span><span class="book-title"></span>'
-        + `<span class="book-count">${STAR}<span></span></span></span>`;
-      b.querySelector('.book-chip').textContent = chip;
-      b.querySelector('.book-title').textContent = M.title;
-      b.querySelector('.book-count span').textContent = `${n} of ${M.count}`;
-      if (hasBn(chip)) b.querySelector('.book-chip').lang = 'bn';
-      if (hasBn(M.title)) b.querySelector('.book-title').lang = 'bn';
-      b.setAttribute('aria-label', `${M.title}: ${n} of ${M.count} stars`);
-      b.addEventListener('click', () => {
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        $(`#set-${mode}`).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-      });
-      shelf.appendChild(b);
-    }
-  }
-
-  function buildHome() {
-    buildExtraSections();
-    writeTitle();
+  // The home page itself is in js/garden.js.
+  function buildHome(view) {
     const done = doneSet();
-    buildShelf(done);
-    let stars = 0;
-    for (const mode of Object.keys(MODES)) {
-      const grid = $(`#grid-${mode}`);
-      grid.innerHTML = '';
-      for (let i = 0; i < MODES[mode].count; i++) {
-        const ch = MODES[mode].label(i);
-        const a = document.createElement('a');
-        a.className = 'tile';
-        if (mode === 'upper' || mode === 'lower') a.classList.add('ruled');
-        a.href = `#/${mode}/${i}`;
-        a.setAttribute('aria-label', `${MODES[mode].title}: ${ch}`);
-        a.appendChild(MODES[mode].extra ? extraTile(MODES[mode], i)
-          : isAlphabet(mode) ? bnTile(ch) : glyphTile(ch, isNumbers(mode)));
-        if (done.has(`${mode}:${i}`)) a.insertAdjacentHTML('beforeend', `<span class="badge star">${STAR}</span>`);
-        else if (store.get(sheetKey(mode, i), null) || store.get(bigKey(mode, i), null)) a.insertAdjacentHTML('beforeend', '<span class="badge">✏️</span>');
-        grid.appendChild(a);
-      }
+    const sets = Object.keys(MODES).map((id) => {
+      const M = MODES[id];
       let n = 0;
-      for (let i = 0; i < MODES[mode].count; i++) if (done.has(`${mode}:${i}`)) n++;
-      stars += n;
-      $(`#count-${mode}`).innerHTML = `${STAR}<span>${n} of ${MODES[mode].count}</span>`;
-    }
-    $('#stars-total').innerHTML = stars
-      ? `${STAR}<span>${stars} ${stars === 1 ? 'star' : 'stars'} in your book</span>`
-      : `${STAR}<span>Finish a page, then tap the star to stick one here</span>`;
+      for (let i = 0; i < M.count; i++) if (done.has(`${id}:${i}`)) n++;
+      return { id, title: M.title, subtitle: M.subtitle, chip: M.chip, accent: M.accent, place: M.place, count: M.count, done: n, star: STAR };
+    });
+    GARDEN.show(view, sets, (mode, i) => pageTile(mode, i, done));
   }
 
   // ---------------------------------------------------------------------------
@@ -1426,6 +1333,8 @@
     document.body.classList.add('on-sheet');
     $('#home').hidden = true;
     $('#sheet').hidden = false;
+    document.body.classList.remove('on-screen');
+    $('#btn-home').href = `#/${mode}`; // back to this set's pages
     ink.mode = mode;
     ink.index = i;
     ink.big = showsBig(mode);
@@ -1458,19 +1367,23 @@
     }
   }
 
-  function showHome() {
+  // view: '' for the garden, or the id of a place or a set.
+  function showHome(view) {
     document.body.classList.remove('on-sheet', 'coloring');
     $('#sheet').hidden = true;
     $('#home').hidden = false;
     ink.mode = null;
     document.title = 'Trace & Write · ABC and 123 handwriting worksheets';
-    buildHome();
+    buildHome(view);
   }
 
   function route() {
     const m = location.hash.match(/^#\/([a-z]+)\/(\d+)$/);
     if (m && MODES.hasOwnProperty(m[1]) && +m[2] < MODES[m[1]].count) showSheet(m[1], +m[2]);
-    else showHome();
+    else {
+      const [, id] = location.hash.match(/^#\/([a-z]+)$/) || [];
+      showHome(id && (MODES.hasOwnProperty(id) || GARDEN.PLACES.some((p) => p.id === id)) ? id : '');
+    }
   }
 
   window.addEventListener('hashchange', route);
