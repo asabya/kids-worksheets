@@ -6,6 +6,8 @@
  * onInk() follows each stroke through the grid. A stroke counts up to the
  * place where it goes through a wall; the good parts that touch, or nearly
  * touch, are joined, and the maze is solved when they link start and goal.
+ * Until then a soft amber dot shows where a stroke went through a wall, so the
+ * child can go on from there.
  *
  * For tests, the maze <g data-route> holds the answer in page units
  * ("x,y x,y ..."), with data-size (cells per side) and data-cells (one digit
@@ -212,7 +214,8 @@
   }
 
   // The good part of a stroke, from its first point up to where it goes through
-  // a wall: { spots: [[x, y, cells]...], start, goal, length }, or null.
+  // a wall: { spots: [[x, y, cells]...], start, goal, length, bump }, or null.
+  // bump is the place on the wall where it went through, if it did.
   function goodPart(P, pts) {
     const near = cellsNear(P, pts[0][0], pts[0][1]);
     // A stroke that starts on a wall may belong to either side: try each one,
@@ -224,7 +227,7 @@
     }
     let best = null;
     for (const side of sides) {
-      const part = { spots: [], start: false, goal: false, length: 0 };
+      const part = { spots: [], start: false, goal: false, length: 0, bump: null };
       const seen = new Set();
       const grain = P.reach / 3; // one spot per little square is enough
       const visit = (x, y, cells) => {
@@ -238,36 +241,67 @@
       };
       let cells = side;
       let last = null;
-      const note = (x, y, cs) => { last = [x, y, cs]; visit(x, y, cs); };
+      let inside = pts[0]; // the last point on the good side of the walls
+      const note = (x, y, cs) => {
+        last = [x, y, cs];
+        if (cs.includes(P.cellAt(last))) inside = last;
+        visit(x, y, cs);
+      };
       note(pts[0][0], pts[0][1], cells);
       for (let i = 1; i < pts.length && cells.length; i++) cells = walk(P, cells, pts[i - 1], pts[i], note);
+      if (!cells.length) part.bump = [inside[0], inside[1]];
       part.spots.push(last); // the very end, where the next stroke may go on
       if (!best || part.length > best.length) best = part;
+    }
+    if (best) {
+      const xs = best.spots.map((p) => p[0]);
+      const ys = best.spots.map((p) => p[1]);
+      Object.assign(best, {
+        x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys),
+        near: new WeakMap(), // other good parts -> do they touch this one?
+      });
     }
     return best;
   }
 
   // Do two good parts come close to each other, with no wall in between?
+  // The answer is kept in A.near, so a new stroke is only compared once.
   function touching(P, A, B) {
+    if (!A.near.has(B)) {
+      const yes = findTouch(P, A, B);
+      A.near.set(B, yes);
+      B.near.set(A, yes);
+    }
+    return A.near.get(B);
+  }
+
+  function findTouch(P, A, B) {
+    const R = P.reach;
+    if (A.x0 - R > B.x1 || B.x0 - R > A.x1 || A.y0 - R > B.y1 || B.y0 - R > A.y1) return false;
     for (const a of A.spots) {
+      if (a[0] < B.x0 - R || a[0] > B.x1 + R || a[1] < B.y0 - R || a[1] > B.y1 + R) continue;
       for (const b of B.spots) {
-        if (Math.abs(a[0] - b[0]) > P.reach || Math.hypot(a[0] - b[0], a[1] - b[1]) > P.reach) continue;
+        if (Math.abs(a[0] - b[0]) > R || Math.hypot(a[0] - b[0], a[1] - b[1]) > R) continue;
         if (walk(P, a[2], a, b).some((c) => b[2].includes(c))) return true;
       }
     }
     return false;
   }
 
-  function isSolved(P, strokes) {
-    let rest = [];
+  function goodParts(P, strokes) {
+    const parts = [];
     for (const s of strokes) {
       if (!s.pts || s.pts.length < 2) continue; // a tap is not a line
       if (!P.parts.has(s)) P.parts.set(s, goodPart(P, s.pts));
       const part = P.parts.get(s);
-      if (part) rest.push(part);
+      if (part) parts.push(part);
     }
-    const reached = rest.filter((p) => p.start);
-    rest = rest.filter((p) => !p.start);
+    return parts;
+  }
+
+  function isSolved(P, parts) {
+    const reached = parts.filter((p) => p.start);
+    let rest = parts.filter((p) => !p.start);
     for (const p of reached) {
       if (p.goal) return true;
       rest = rest.filter((q) => {
@@ -350,14 +384,25 @@
     el('path', { d: `M${cx - 9} ${cy + 1} L${cx - 2} ${cy + 8} L${cx + 10} ${cy - 7}`, fill: 'none', stroke: '#fff', 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
   }
 
+  // "Oops, a wall": a small soft dot.
+  function bumpMark(g, cx, cy, r) {
+    const m = el('g', { 'data-bump': '' }, g);
+    el('circle', { cx, cy, r, fill: '#fde68a', opacity: 0.75 }, m);
+    el('circle', { cx, cy, r: r * 0.55, fill: '#fbbf24', stroke: '#fff', 'stroke-width': 2.5 }, m);
+  }
+
   function onInk(strokes, svg, api) {
     if (!page || page.svg !== svg || !svg.contains(page.over)) return;
     const { under, over, box, route } = page;
     under.innerHTML = '';
     over.innerHTML = '';
-    if (!isSolved(page, strokes)) return;
-    // A soft green path, and a tick on both pictures.
     const cell = Math.min(box.cw, box.ch);
+    const parts = goodParts(page, strokes);
+    if (!isSolved(page, parts)) {
+      for (const { bump } of parts) if (bump) bumpMark(over, bump[0], bump[1], Math.min(24, cell * 0.17));
+      return;
+    }
+    // A soft green path, and a tick on both pictures.
     el('polyline', { points: route.map((p) => p.join(',')).join(' '), fill: 'none', stroke: '#bbf7d0', 'stroke-width': cell * 0.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, under);
     for (const [x, y] of [route[0], route[route.length - 1]]) {
       el('circle', { cx: x, cy: y, r: cell * 0.39, fill: 'none', stroke: GOOD, 'stroke-width': 5 }, over);
