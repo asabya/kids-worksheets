@@ -1,6 +1,7 @@
 # Trace & Write ✏️
 
-ABC and 123 handwriting worksheets for iPad and Apple Pencil: 26 capital letter
+ABC and 123 handwriting worksheets for tablets and phones, made first
+for an iPad with an Apple Pencil: 26 capital letter
 pages, 26 small letter pages, 20 English number pages
 (1–20), 20 Bengali number pages (১–২০) and 50 Bengali alphabet pages
 (বর্ণমালা: 11 স্বরবর্ণ and 39 ব্যঞ্জনবর্ণ), in the style of a printed
@@ -67,7 +68,7 @@ There are also nine more sets:
 
 The last five are new each time they open, like Matching, and 🎲 makes another.
 
-On a coloring page the Pencil becomes a crayon:
+On a coloring page the pen (or finger) becomes a crayon:
 
 - the outlines lie on top of the colour, so colouring never covers a line,
 - a stroke stays inside the shape it starts in (the page's lines are mapped
@@ -75,14 +76,15 @@ On a coloring page the Pencil becomes a crayon:
 - twelve crayon colours, and a size button for a thin, middle or fat crayon,
 - 🪣 fills a whole shape with one tap; the 🧽 on a filled shape empties it.
 
-Kids write directly on the page. With an Apple Pencil:
+Kids write directly on the page, with a finger, an Apple Pencil or another
+stylus:
 
-- pressure changes the line thickness,
-- palm rejection turns on as soon as the Pencil is used (☝️ lets fingers draw again),
+- with a pen, pressure changes the line thickness,
+- palm rejection turns on as soon as a pen is used (☝️ lets fingers draw again),
 - 🧽 eraser (touch a line to remove it), ↩️ undo, 🗑️ clear page,
 - ⭐ marks the page as done and shows on the home grid.
 
-Writing is saved per page in the browser (localStorage) on that iPad.
+Writing is saved per page in the browser (localStorage) on that device.
 
 ## The look
 
@@ -115,8 +117,9 @@ gh api -X POST repos/{owner}/kids-worksheets/pages -f "source[branch]=main" -f "
 Or in the repository: **Settings → Pages → Deploy from a branch → `main` / root**.
 The site appears at `https://<user>.github.io/kids-worksheets/`.
 
-On the iPad, open it in Safari and use **Share → Add to Home Screen** for a
-full-screen, app-like experience.
+For a full-screen, app-like experience, open it on the iPad in Safari and use
+**Share → Add to Home Screen**, or on Android in Chrome and use **⋮ → Add to
+Home screen**.
 
 ## Views counter
 

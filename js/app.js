@@ -883,9 +883,10 @@
 
   function fit() {
     const stage = $('#stage');
-    const W = stage.clientWidth - 16;
-    const H = stage.clientHeight - 16;
-    const w = Math.max(200, Math.floor(Math.min(W, H * PW / PH)));
+    const pad = getComputedStyle(stage); // sideways, the tools stand in the padding
+    const W = stage.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight) - 16;
+    const H = stage.clientHeight - parseFloat(pad.paddingBottom) - 16;
+    const w = Math.max(120, Math.floor(Math.min(W, H * PW / PH)));
     const h = Math.floor(w * PH / PW);
     paper.style.width = w + 'px';
     paper.style.height = h + 'px';
@@ -1098,7 +1099,7 @@
     fingerDraws = !allowFinger();
     store.set('fingerDraws', fingerDraws);
     updateButtons();
-    toast(fingerDraws ? 'Fingers can draw now ☝️' : 'Only the Pencil draws now ✏️');
+    toast(fingerDraws ? 'Fingers can draw now ☝️' : 'Only the pen draws now ✏️');
   });
   $('#btn-done').addEventListener('click', () => {
     const id = `${ink.mode}:${ink.index}`;
@@ -1126,7 +1127,7 @@
     $('#btn-size').style.setProperty('--c', ink.crayon);
     $('#btn-undo').disabled = !ink.history.length;
     $('#btn-finger').classList.toggle('on', allowFinger());
-    $('#btn-finger').title = allowFinger() ? 'Fingers can draw (tap for Pencil only)' : 'Pencil only (tap to let fingers draw)';
+    $('#btn-finger').title = allowFinger() ? 'Fingers can draw (tap for pen only)' : 'Pen only (tap to let fingers draw)';
     const done = ink.mode && doneSet().has(`${ink.mode}:${ink.index}`);
     $('#btn-done').classList.toggle('on', !!done);
   }

@@ -483,6 +483,9 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   left: 50%;
   bottom: max(24px, env(safe-area-inset-bottom));
   transform: translate(-50%, 30px);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
   padding: 12px 20px;
   border-radius: 14px;
   background: var(--graphite);
@@ -510,16 +513,58 @@ body.coloring #colors { order: 3; margin: 0 auto; }
   .stick, .book, .tile { transition: none; }
 }
 
-/* Small screens: the shelf in three rows, a compact toolbar. */
+/* Small screens: three books in a row, a compact toolbar. */
 @media (max-width: 620px) {
-  .shelf { grid-template-columns: repeat(3, 1fr); }
-  .set { padding-left: 44px; }
+  #home { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .book { padding: 12% 5% 12% 18%; }
+  .book-label { padding: 6px 2px 5px; }
+  .book-chip { font-size: 22px; }
+  .book-title { font-size: 13px; }
+  .set { padding: 18px 16px 22px 44px; }
   .set::before { left: 24px; }
-  .btn { width: 40px; height: 40px; font-size: 19px; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  .toolbar { justify-content: center; }
+  /* A full row of buttons shrinks a little, and a long title is cut short,
+     so that neither reaches past the screen. */
+  .group { max-width: 100%; }
+  .btn { flex: 0 1 40px; min-width: 0; height: 40px; font-size: 19px; }
+  .title { flex-shrink: 100; font-size: 22px; }
   .swatch { width: 26px; height: 48px; }
   .crayons .swatch { width: 28px; }
   .stick { width: 16px; }
   .crayon .stick { width: 20px; }
+}
+
+/* A phone held sideways has no height to spare, so the tools stand beside
+   the page: title and pencils (or crayons) on the left, buttons on the right. */
+@media (orientation: landscape) and (max-height: 599px) and (min-width: 560px) {
+  .toolbar {
+    --side: 176px;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: var(--side) var(--side);
+    grid-template-rows: 1fr auto auto 1fr;
+    justify-content: space-between;
+    padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+    pointer-events: none; /* the page is under the empty middle */
+  }
+  body.coloring .toolbar::after { content: none; }
+  .group { flex-wrap: wrap; justify-content: center; justify-self: center; pointer-events: auto; }
+  .btn { flex: none; width: 44px; height: 44px; }
+  .group:first-child { grid-area: 2 / 1; }
+  .title { order: -1; flex: 1 0 100%; font-size: 20px; }
+  .toolbar #colors, body.coloring #colors { grid-area: 3 / 1; margin: 0; }
+  .swatch, .crayons .swatch { width: 27px; height: 48px; overflow: hidden; }
+  .stick { width: 16px; }
+  .crayon .stick { width: 20px; }
+  .group:last-child { grid-area: 2 / 2 / span 2; align-self: center; width: 146px; }
+  #stage {
+    padding-left: calc(184px + max(8px, env(safe-area-inset-left)));
+    padding-right: calc(184px + max(8px, env(safe-area-inset-right)));
+  }
 }
 
 /* Printing a sheet prints just the paper (with any writing on it). */
