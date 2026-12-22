@@ -1099,7 +1099,7 @@
     fingerDraws = !allowFinger();
     store.set('fingerDraws', fingerDraws);
     updateButtons();
-    toast(fingerDraws ? 'Fingers can draw now ☝️' : 'Only the Pencil draws now ✏️');
+    toast(fingerDraws ? 'Fingers can draw now ☝️' : 'Only the pen draws now ✏️');
   });
   $('#btn-done').addEventListener('click', () => {
     const id = `${ink.mode}:${ink.index}`;
@@ -1127,7 +1127,7 @@
     $('#btn-size').style.setProperty('--c', ink.crayon);
     $('#btn-undo').disabled = !ink.history.length;
     $('#btn-finger').classList.toggle('on', allowFinger());
-    $('#btn-finger').title = allowFinger() ? 'Fingers can draw (tap for Pencil only)' : 'Pencil only (tap to let fingers draw)';
+    $('#btn-finger').title = allowFinger() ? 'Fingers can draw (tap for pen only)' : 'Pen only (tap to let fingers draw)';
     const done = ink.mode && doneSet().has(`${ink.mode}:${ink.index}`);
     $('#btn-done').classList.toggle('on', !!done);
   }
