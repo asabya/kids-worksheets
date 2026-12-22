@@ -82,8 +82,8 @@
 
   // ---------------------------------------------------------------------------
   // The pictures. A part is [d] (a line), [d, colour] (a closed shape; the
-  // colour is only a hint for the home tile) or [d, K] (solid black, such as
-  // eyes). A third item is a class for the home tile, so that the home page can
+  // colour is for the home tile and the picture to copy) or [d, K] (solid
+  // black, such as eyes). A third item is a class for the home tile, so that the home page can
   // move that part. Parts are listed back to front: a shape hides the lines of
   // earlier parts that pass inside it, so every outline bounds one area.
   // ---------------------------------------------------------------------------
@@ -120,7 +120,7 @@
       ],
     },
     {
-      name: 'Apple', title: 'the apple',
+      name: 'Apple', title: 'the apple', card: 160, // its leaf reaches up to the corner
       parts: [
         ['M 98 64 C 98 48 102 34 110 22 L 117 26 C 109 38 105 50 105 66 Z', BROWN],
         ['M 108 46 C 118 22 148 16 166 24 C 154 48 128 56 108 46 Z', GREEN],
@@ -412,13 +412,12 @@
   }
 
   // Scales the picture to fill the box, keeping its outlines sw thick.
-  function fitInto(g, box, sw) {
+  function fitInto(g, box, sw, pad) {
     let b = { x: 0, y: 0, width: 200, height: 200 };
     try {
       const bb = g.getBBox();
       if (bb.width > 1 && bb.height > 1) b = bb;
     } catch (_) { /* not rendered: use the whole 0..200 box */ }
-    const pad = 70;
     const s = Math.min((box.w - 2 * pad) / b.width, (box.h - 2 * pad) / b.height, 5.6);
     const x = box.x + box.w / 2 - (b.x + b.width / 2) * s;
     const y = box.y + box.h / 2 - (b.y + b.height / 2) * s;
@@ -426,36 +425,57 @@
     g.setAttribute('stroke-width', Math.round((sw / s) * 100) / 100);
   }
 
-  // The home tile: the same picture with its hint colours, back to front.
-  function tileSvg(P) {
-    const svg = mk('svg', { viewBox: '-6 -6 212 212' });
+  // The picture coloured in, back to front. paint(colour) can change a colour.
+  function drawColored(parent, P, paint) {
+    const g = mk('g', { stroke: INK, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
     for (const p of P.parts) {
-      const path = mk('path', {
-        d: p[0], fill: p[1] === K ? INK : p[1] || 'none', stroke: INK, 'stroke-width': 5,
-        'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-      }, svg);
+      const path = mk('path', { d: p[0], fill: p[1] === K ? INK : p[1] ? paint(p[1]) : 'none' }, g);
       if (p[2]) path.setAttribute('class', p[2]);
     }
+    return g;
+  }
+
+  // The home tile: the same picture in its own colours.
+  function tileSvg(P) {
+    const svg = mk('svg', { viewBox: '-6 -6 212 212' });
+    drawColored(svg, P, (c) => c);
     if (P.special) mk('text', { x: -10, y: 28, 'font-size': 44 }, svg).textContent = '⭐';
     return svg;
+  }
+
+  // The picture to copy, on a card in the top right corner. It only uses colours
+  // that are in the crayon box (CRAYONS in js/app.js), or white paper, so that a
+  // child can match every part. The card has to stay clear of the outlines: a
+  // picture that reaches into the corner sets a smaller `card` size.
+  const CARD = { x: 750, y: 54, w: 210, h: 206 };
+  const CRAYON = {
+    [RED]: '#ef4444', [ORANGE]: '#f97316', [YELLOW]: '#facc15', [GREEN]: '#84cc16', [DKGREEN]: '#16a34a',
+    [BLUE]: '#2563eb', [SKY]: '#38bdf8', [PURPLE]: '#8b5cf6', [PINK]: '#f472b6', [BROWN]: '#92400e',
+    [GREY]: '#38bdf8', '#374151': '#1f2937', '#78350f': '#92400e', '#e2e8f0': '#fff',
+    '#bef264': '#84cc16', '#86efac': '#84cc16', '#fbbf24': '#f8c4a0', '#fef08a': '#f97316',
+    '#fca5a5': '#f472b6', '#fb7185': '#ef4444', '#f472b6': '#f8c4a0', // Daisy's cheeks and snout
+  };
+  function drawCard(svg, P) {
+    const w = P.card || CARD.w;
+    const box = { x: CARD.x + CARD.w - w, y: CARD.y, w, h: P.card || CARD.h };
+    const g = mk('g', { 'data-no-area': '' }, svg);
+    mk('rect', {
+      x: box.x, y: box.y, width: box.w, height: box.h, rx: 24,
+      fill: '#fff', stroke: ACCENT, 'stroke-width': 5, 'data-no-ink': '',
+    }, g);
+    fitInto(drawColored(g, P, (c) => CRAYON[c] || c), box, 3, 18);
   }
 
   function buildPage(svg, api, P, n) {
     const { el } = api;
     api.header(svg, 'Coloring');
-    const title = `Color ${P.title}!`;
-    const fs = Math.min(52, Math.floor(920 / (title.length * 0.56)));
+    const title = `Color ${P.title}!${P.special ? ' ⭐' : ''}`;
+    const fs = Math.min(52, Math.floor((CARD.x - 60) / (title.length * 0.56)));
     el('text', { x: 40, y: 118, 'font-size': fs, 'font-weight': 800, fill: INK }, svg).textContent = title;
-    if (P.special) {
-      const w = 200;
-      const x = 960 - w;
-      el('path', { d: `M ${x} 74 H ${x + w} L ${x + w - 18} 100 L ${x + w} 126 H ${x} L ${x + 18} 100 Z`, fill: '#f59e0b' }, svg);
-      el('text', { x: x + w / 2 - 4, y: 110, 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 800, fill: '#fff' }, svg)
-        .textContent = '⭐ Special!';
-    }
     const box = { x: 40, y: 150, w: 920, h: 1086 };
     el('rect', { x: box.x, y: box.y, width: box.w, height: box.h, rx: 28, fill: 'none', stroke: '#ddd6fe', 'stroke-width': 5 }, svg);
-    fitInto(drawOutline(svg, P), box, 6.5);
+    fitInto(drawOutline(svg, P), box, 6.5, 70);
+    drawCard(svg, P);
     api.pageNumber(svg, n);
   }
 

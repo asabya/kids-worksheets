@@ -92,7 +92,9 @@ stroke with `f: 1`. The area is not stored; it is worked out again from
 `pts[0]` on load. So coloring pictures (`js/coloring.js`) must be closed
 outlines with fill `none`. Their parts are listed back to front, and SVG masks
 hide the lines that a later shape covers, so every visible outline bounds a
-real area.
+real area. The coloured picture to copy (`drawCard`) is marked `data-no-area`
+(not mapped) and `data-no-ink` (strokes can't start on it). Keep it clear of the
+outlines, and don't move the outlines: saved coloring is in page units.
 
 ## Conventions
 
