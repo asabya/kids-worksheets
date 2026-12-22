@@ -1,5 +1,11 @@
 # Trace & Write ✏️
 
+**Open the app: <https://asabya.github.io/kids-worksheets/>**
+
+| Home | Letter page | Bengali page | Coloring page |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/home.png" width="200" alt="Home page: the Trace &amp; Write name label above a shelf of colourful exercise books"> | <img src="docs/screenshots/letter.png" width="200" alt="Capital letter A page: a model letter with numbered strokes, dotted rows to trace and the word APPLE"> | <img src="docs/screenshots/bengali.png" width="200" alt="Bengali vowel অ page: a model letter with stroke arrows, dotted letters to write over and a picture word"> | <img src="docs/screenshots/coloring.png" width="200" alt="Coloring page: an outline of Daisy the Piglet with a row of crayons above it"> |
+
 ABC and 123 handwriting worksheets for iPad and Apple Pencil: 26 capital letter
 pages, 26 small letter pages, 20 English number pages
 (1–20), 20 Bengali number pages (১–২০) and 50 Bengali alphabet pages
@@ -113,7 +119,8 @@ gh api -X POST repos/{owner}/kids-worksheets/pages -f "source[branch]=main" -f "
 ```
 
 Or in the repository: **Settings → Pages → Deploy from a branch → `main` / root**.
-The site appears at `https://<user>.github.io/kids-worksheets/`.
+This repository's site is at <https://asabya.github.io/kids-worksheets/>; a copy
+under another account appears at `https://<account>.github.io/kids-worksheets/`.
 
 On the iPad, open it in Safari and use **Share → Add to Home Screen** for a
 full-screen, app-like experience.
@@ -145,6 +152,7 @@ edit `COUNTER` at the top of `js/app.js`.
 | `css/style.css` | Styles: the exercise-book look, toolbar, pencils and crayons |
 | `fonts/` | Andika, regular and bold (Latin subset), and its licence |
 | `manifest.webmanifest`, `icons/` | Home Screen app icon |
+| `docs/screenshots/` | The pictures at the top of this README, taken at iPad size (820 × 1180) |
 
 To change the picture words, edit `WORDS` in `js/app.js`.
 
