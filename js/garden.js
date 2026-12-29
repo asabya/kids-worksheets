@@ -226,7 +226,7 @@
     if (set) {
       box.className = 'pages';
       box.style.setProperty('--accent', set.accent || '#6366f1');
-      for (let i = 0; i < set.count; i++) box.appendChild(tile(set.id, i));
+      for (const i of set.order) box.appendChild(tile(set.id, i));
     } else {
       const here = sets.filter((s) => placeOf(s) === place);
       box.className = `choices${here.length > 4 ? ' many' : ''}`;
@@ -238,7 +238,7 @@
 
   let built = false;
   // view: '' for the garden, or the id of a place or a set.
-  // sets: [{ id, title, subtitle, chip, accent, place, count, done, star }]
+  // sets: [{ id, title, subtitle, chip, accent, place, count, order, done, star }]
   // tile(id, i): the link to page i of a set.
   function show(view, sets, tile) {
     const first = !built;

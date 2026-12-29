@@ -60,11 +60,11 @@ There are also nine more sets:
   colour, a dotted picture to trace and a box to draw in. The special drawing
   is Daisy the Piglet, an original character. 🎲 *Surprise me* picks a random
   drawing each time.
-- **Coloring** (28 pictures): Daisy the Piglet, apple, ball, bee, carrot,
-  cupcake, duck, elephant, dinosaur, Christmas tree, Easter egg, avocado,
-  butterfly, fish, house, car, rocket, ice cream, turtle, sun, T-Rex,
-  triceratops, frog, caterpillar, cow, rabbit, cat and excavator. The home tiles show
-  them coloured in.
+- **Coloring** (30 pictures): first the animals (Daisy the Piglet, bee, duck,
+  elephant, dinosaur, butterfly, fish, turtle, T-Rex, triceratops, frog,
+  caterpillar, cow, rabbit, cat, tiger and parrot), then apple, ball, carrot,
+  cupcake, Christmas tree, Easter egg, avocado, house, car, rocket, ice cream,
+  sun and excavator. The home tiles show them coloured in.
 - **Mazes** (6 sizes, 4 × 4 to 9 × 9): help the mouse find the cheese. The way
   turns green when the line gets there without crossing a wall, and an amber
   dot shows where a line went through one.

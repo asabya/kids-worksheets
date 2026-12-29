@@ -38,8 +38,8 @@
     const t = (deg * Math.PI) / 180;
     return `M ${r1(cx + a * Math.cos(t))} ${r1(cy + a * Math.sin(t))} L ${r1(cx + b * Math.cos(t))} ${r1(cy + b * Math.sin(t))}`;
   }).join(' ');
-  // Mirror an absolute path (M L H V C Q A Z) left-to-right across x = 100.
-  const mir = (d) => {
+  // Mirror an absolute path (M L H V C Q A Z) left-to-right across x = ax.
+  const mir = (d, ax = 100) => {
     const tok = d.match(/[A-Za-z]|-?\d*\.?\d+/g);
     const out = [];
     let cmd = '';
@@ -51,20 +51,20 @@
         out.push(cmd);
         if (cmd === 'Z') continue;
       }
-      if (cmd === 'H') out.push(r1(200 - num()));
+      if (cmd === 'H') out.push(r1(2 * ax - num()));
       else if (cmd === 'V') out.push(num());
       else if (cmd === 'A') {
         const rx = num(), ry = num(), rot = num(), large = num(), sweep = num(), x = num(), y = num();
-        out.push(rx, ry, -rot, large, 1 - sweep, r1(200 - x), y);
+        out.push(rx, ry, -rot, large, 1 - sweep, r1(2 * ax - x), y);
       } else {
         const x = num();
         const y = num();
-        out.push(r1(200 - x), y);
+        out.push(r1(2 * ax - x), y);
       }
     }
     return out.join(' ');
   };
-  const both = (d) => `${d} ${mir(d)}`;
+  const both = (d, ax) => `${d} ${mir(d, ax)}`;
   // Daisy's flower: n petals of radius R around (cx, cy), as one outline.
   const bloom = (cx, cy, n, R) => {
     const h = Math.PI / n;
@@ -86,6 +86,8 @@
   // black, such as eyes). A third item is a class for the home tile, so that the home page can
   // move that part. Parts are listed back to front: a shape hides the lines of
   // earlier parts that pass inside it, so every outline bounds one area.
+  // Add new pictures at the end: saved coloring belongs to a picture's place in
+  // this list. `animal` pictures are shown first (see `order` at the bottom).
   // ---------------------------------------------------------------------------
 
   const K = 'K';
@@ -95,7 +97,7 @@
 
   const PICS = [
     {
-      name: 'Daisy the Piglet', title: 'Daisy the Piglet', special: true,
+      name: 'Daisy the Piglet', title: 'Daisy the Piglet', animal: true, special: true,
       parts: [
         ['M 134 168 C 156 184 186 178 184 162 C 182 150 166 152 168 163 C 169 169 177 168 177 163'],
         ['M 72 120 C 54 121 45 112 39 101 C 36 93 28 92 26 98 C 19 96 14 102 17 110 C 23 126 40 142 66 143 Z', PINK, 'arm'],
@@ -142,7 +144,7 @@
       ],
     },
     {
-      name: 'Bee', title: 'the bee',
+      name: 'Bee', title: 'the bee', animal: true,
       parts: [
         [E(94, 58, 18, 30), SKY], [E(124, 60, 18, 28), SKY],
         ['M 157 104.6 L 180 112 L 157 119.4 Z', '#374151'],
@@ -181,7 +183,7 @@
       ],
     },
     {
-      name: 'Duck', title: 'the duck',
+      name: 'Duck', title: 'the duck', animal: true,
       parts: [
         ['M 46 76 C 30 72 18 78 16 86 C 26 94 42 92 50 88 Z', ORANGE],
         ['M 16 86 Q 32 84 46 84'],
@@ -195,7 +197,7 @@
       ],
     },
     {
-      name: 'Elephant', title: 'the elephant',
+      name: 'Elephant', title: 'the elephant', animal: true,
       parts: [
         ['M 74 130 V 182 Q 74 187 79 187 H 93 Q 98 187 98 182 V 130 Z', GREY],
         ['M 138 130 V 182 Q 138 187 143 187 H 157 Q 162 187 162 182 V 130 Z', GREY],
@@ -209,7 +211,7 @@
       ],
     },
     {
-      name: 'Dinosaur', title: 'the dinosaur',
+      name: 'Dinosaur', title: 'the dinosaur', animal: true,
       parts: [
         ['M 76 150 V 184 Q 76 188 80 188 H 92 Q 96 188 96 184 V 150 Z', GREEN],
         ['M 126 150 V 184 Q 126 188 130 188 H 142 Q 146 188 146 184 V 150 Z', GREEN],
@@ -262,7 +264,7 @@
       ],
     },
     {
-      name: 'Butterfly', title: 'the butterfly',
+      name: 'Butterfly', title: 'the butterfly', animal: true,
       parts: [
         [both('M 97 84 C 76 36 24 30 24 70 C 24 100 66 106 97 100 Z'), PURPLE],
         [both('M 97 110 C 64 104 36 130 50 156 C 64 176 92 152 97 128 Z'), PINK],
@@ -274,7 +276,7 @@
       ],
     },
     {
-      name: 'Fish', title: 'the fish',
+      name: 'Fish', title: 'the fish', animal: true,
       parts: [
         ['M 144 100 L 184 64 Q 172 100 184 136 Z', ORANGE],
         ['M 68 76 Q 94 26 126 80 Z', ORANGE],
@@ -346,7 +348,7 @@
       ],
     },
     {
-      name: 'Turtle', title: 'the turtle',
+      name: 'Turtle', title: 'the turtle', animal: true,
       parts: [
         [both('M 52 146 V 165 Q 52 170 57 170 H 72 Q 77 170 77 165 V 146 Z'), GREEN],
         ['M 40 142 Q 20 144 12 156 Q 26 157 40 152 Z', GREEN],
@@ -369,7 +371,7 @@
       ],
     },
     {
-      name: 'T-Rex', title: 'the T-Rex',
+      name: 'T-Rex', title: 'the T-Rex', animal: true,
       parts: [
         ['M 66 136 L 70 174 C 54 175 52 188 60 188 H 94 V 136 Z', DKGREEN],
         ['M 100 40 L 122 38 L 110 62 Z', ORANGE], ['M 107 62 L 130 64 L 116 84 Z', ORANGE],
@@ -391,7 +393,7 @@
       ],
     },
     {
-      name: 'Triceratops', title: 'the triceratops',
+      name: 'Triceratops', title: 'the triceratops', animal: true,
       parts: [
         ['M 104 136 V 176 Q 104 181 109 181 H 121 Q 126 181 126 176 V 136 Z', PURPLE],
         ['M 134 136 V 176 Q 134 181 139 181 H 149 Q 154 181 154 176 V 136 Z', PURPLE],
@@ -414,7 +416,7 @@
       ],
     },
     {
-      name: 'Frog', title: 'the frog',
+      name: 'Frog', title: 'the frog', animal: true,
       parts: [
         [E(100, 181, 96, 18), DKGREEN],
         [both('M 66 116 C 44 108 22 124 22 146 C 22 164 40 174 74 172 V 116 Z'), GREEN],
@@ -433,7 +435,7 @@
       ],
     },
     {
-      name: 'Caterpillar', title: 'the caterpillar',
+      name: 'Caterpillar', title: 'the caterpillar', animal: true,
       parts: [
         ['M 4 164 C 30 118 192 108 196 160 C 156 196 48 198 4 164 Z', GREEN],
         ['M 4 164 Q 100 176 176 162 M 70 170 L 58 182 M 108 170 L 98 186 M 146 166 L 138 181'],
@@ -454,7 +456,7 @@
       ],
     },
     {
-      name: 'Cow', title: 'the cow',
+      name: 'Cow', title: 'the cow', animal: true,
       parts: [
         ['M 4 188 H 196'],
         ['M 176 88 C 192 92 192 112 186 128'],
@@ -484,7 +486,7 @@
       ],
     },
     {
-      name: 'Rabbit', title: 'the rabbit',
+      name: 'Rabbit', title: 'the rabbit', animal: true,
       parts: [
         [C(146, 160, 13), '#fff'],
         [both('M 74 66 C 54 46 50 8 66 3 C 84 0 98 32 96 60 Z'), '#fbbf24'],
@@ -506,7 +508,7 @@
       ],
     },
     {
-      name: 'Cat', title: 'the cat',
+      name: 'Cat', title: 'the cat', animal: true,
       parts: [
         ['M 136 182 C 172 190 196 166 190 134 C 186 114 160 114 160 131 C 160 142 172 141 171 151 C 169 163 150 163 136 154 Z', ORANGE],
         ['M 190 134 C 186 114 160 114 160 131 C 160 136 163 139 166 141 C 172 134 182 131 190 134 Z', '#fff'],
@@ -562,6 +564,80 @@
         ['M 96 154 H 178 A 18 18 0 0 1 178 190 H 96 A 18 18 0 0 1 96 154 Z', '#374151'],
         ['M 97 161 H 177 A 11 11 0 0 1 177 183 H 97 A 11 11 0 0 1 97 161 Z', '#e2e8f0'],
         [C(98, 172, 8), ORANGE], [C(124, 172, 8), ORANGE], [C(150, 172, 8), ORANGE], [C(176, 172, 8), ORANGE],
+      ],
+    },
+    {
+      name: 'Tiger', title: 'the tiger', animal: true,
+      parts: [
+        ['M 4 190 H 196'],
+        ['M 8 190 L 4 166 L 18 178 L 24 156 L 34 177 L 46 164 L 48 190 Z', GREEN],
+        ['M 160 92 C 176 92 178 80 173 64 C 167 44 172 22 188 20 C 200 19 202 34 192 37 C 184 40 184 50 187 62 '
+          + 'C 193 86 186 110 162 112 Z', ORANGE],
+        ['M 175.4 76.3 C 175.3 73.3 174.7 70 173.7 66.4 L 188.6 70.6 C 189 74.2 189.1 77.6 188.9 81 Z', '#374151'],
+        ['M 170.6 50.7 C 170.4 46.8 170.6 42.9 171.3 39.4 L 185.6 44.8 C 184.9 48.2 185.1 52.2 185.9 56.8 Z', '#374151'],
+        [C(189, 27, 10.5), '#374151'],
+        ['M 102 140 V 177 C 94 178 94 190 102 190 H 121 V 140 Z', ORANGE],
+        ['M 102 177 C 94 178 94 190 102 190 H 121 V 177 Z', '#fff'],
+        ['M 136 140 V 177 C 128 178 128 190 136 190 H 153 V 140 Z', ORANGE],
+        ['M 136 177 C 128 178 128 190 136 190 H 153 V 177 Z', '#fff'],
+        ['M 78 92 C 100 80 144 80 166 90 C 184 98 184 120 180 140 C 176 152 160 156 148 156 H 90 '
+          + 'C 74 154 68 140 66 118 Z', ORANGE],
+        ['M 94 156 Q 122 140 150 156 Z', '#fff'],
+        ['M 114.1 83.1 C 117 82.9 120 82.8 123 82.7 Q 125 104 117 120 Q 112 102 114.1 83.1 Z', '#374151'],
+        ['M 131.9 82.9 C 134.8 83.1 137.7 83.3 140.5 83.6 Q 144 106 137 124 Q 130 104 131.9 82.9 Z', '#374151'],
+        ['M 149.6 85 C 152.3 85.6 154.8 86.2 157.2 86.8 Q 162 104 156 120 Q 149 104 149.6 85 Z', '#374151'],
+        ['M 72 142 V 175 C 63 176 63 190 72 190 H 95 V 142 C 95 128 72 128 72 142 Z', ORANGE],
+        ['M 72 175 C 63 176 63 190 72 190 H 95 V 175 Z', '#fff'],
+        ['M 95 150 V 158 Q 86 159 79 154 Q 87 149 95 150 Z', '#374151'],
+        ['M 180 140 C 182 152 181 164 181 175 V 190 H 158 C 149 190 149 176 158 175 C 158 164 149 158 149 147 C 149 130 170 128 180 140 Z', ORANGE],
+        ['M 158 175 C 149 176 149 190 158 190 H 181 V 175 Z', '#fff'],
+        ['M 181.3 152 Q 181.6 156 181.4 161 Q 171 162 164 156 Q 172 151 181.3 152 Z', '#374151'],
+        ['M 175.4 97.1 C 176.8 98.9 178 100.8 178.9 102.9 Q 172 109 163 108 Q 168 100 175.4 97.1 Z', '#374151'],
+        ['M 182 117 C 182.2 120 182 123.5 181.8 127 Q 172 131 163 127 Q 171 119 182 117 Z', '#374151'],
+        ['M 77 190 V 184 M 86 190 V 184 M 163 190 V 184 M 172 190 V 184'],
+        [both(C(28, 38, 16), 58), ORANGE],
+        [both(C(28, 38, 8.5), 58), PINK],
+        ['M 58 28 C 84 28 98 44 99 64 C 106 72 108 82 99 86 C 96 104 78 114 58 114 C 38 114 20 104 17 86 '
+          + 'C 8 82 10 72 17 64 C 18 44 32 28 58 28 Z', ORANGE],
+        ['M 52 28.3 Q 58 27.7 64 28.3 L 58 48 Z', '#374151'],
+        [both('M 37.9 32 C 35.4 33.1 33.2 34.4 31.2 35.9 L 44 50 Z', 58), '#374151'],
+        [both('M 15.1 66.5 C 12.7 69.8 11.2 73.3 11 76.5 L 29 76 Z', 58), '#374151'],
+        [both('M 18.7 92.1 C 19.9 95 21.4 97.6 23.4 100 L 28 90 Z', 58), '#374151'],
+        [both(E(41, 64, 9, 10), 58), '#fff'],
+        [both(C(43, 65, 5), 58), K],
+        ['M 58 80 C 50 72 33 77 33 90 C 33 103 50 105 58 98 C 66 105 83 103 83 90 C 83 77 66 72 58 80 Z', '#fff'],
+        ['M 48 76 Q 58 71 68 76 Q 67 85 58 88 Q 49 85 48 76 Z', PINK],
+        ['M 58 88 V 98'],
+        [both(C(43, 89, 1.5), 58), K], [both(C(47, 95, 1.5), 58), K],
+      ],
+    },
+    {
+      name: 'Parrot', title: 'the parrot', animal: true,
+      parts: [
+        ['M 126 159 L 142 190 Q 150 196 154 186 L 149 159 Z', GREEN],
+        ['M 94 140 L 104 192 Q 111 201 118 193 L 120 140 Z', BLUE],
+        ['M 108 140 L 122 196 Q 131 203 136 193 L 136 140 Z', YELLOW],
+        ['M 94 12 C 120 8 138 28 141 56 C 146 86 148 124 130 152 C 116 170 88 166 77 144 C 66 120 66 92 71 70 '
+          + 'C 62 50 66 18 94 12 Z', RED],
+        ['M 78 96 Q 84 102 90 96 M 76 112 Q 82 118 88 112 M 80 128 Q 86 134 92 128'],
+        ['M 98 116 C 98 136 112 150 132 162 C 150 154 156 134 150 108 Z', BLUE],
+        ['M 118 122 Q 118 142 126 158 M 134 122 Q 140 142 139 158'],
+        ['M 96 96 C 93 112 95 124 102 130 Q 110 135 115 127 Q 122 137 130 128 Q 139 135 144 125 Q 152 124 153 112 '
+          + 'C 154 102 152 94 149 88 Z', YELLOW],
+        ['M 110 66 C 136 60 152 78 153 98 Q 146 109 137 101 Q 130 111 121 102 Q 113 111 106 102 Q 96 106 93 96 '
+          + 'C 92 80 98 69 110 66 Z', GREEN],
+        ['M 54 60 C 50 74 58 82 72 76 L 76 58 Z', '#374151'],
+        ['M 76 32 C 54 26 36 42 38 68 C 39 76 46 75 48 69 C 52 61 62 60 76 62 Z', ORANGE],
+        [C(60, 43, 2), K],
+        ['M 72 46 C 71 32 88 26 98 35 C 107 45 101 63 86 65 C 76 66 72 58 72 46 Z', '#fff'],
+        [eye(85, 44, 2.8), K],
+        ['M 80 59 Q 86 61 92 57'],
+        ['M 6 154 C 60 148 140 158 194 146 L 196 161 C 140 173 60 164 8 170 Q 2 162 6 154 Z', BROWN],
+        ['M 24 162 H 48 M 158 160 L 178 157'],
+        ['M 172 150 C 166 132 176 118 190 112 C 198 128 192 146 172 150 Z', GREEN], ['M 173 148 L 186 124'],
+        ['M 30 153 C 14 148 6 134 8 118 C 26 122 38 136 30 153 Z', GREEN], ['M 29 151 L 15 128'],
+        [E(78, 158, 5.5, 10), YELLOW], [E(94, 159, 5.5, 10), YELLOW],
+        [E(108, 160, 5.5, 10), YELLOW], [E(124, 160, 5.5, 10), YELLOW],
       ],
     },
   ];
@@ -675,6 +751,10 @@
     api.pageNumber(svg, n);
   }
 
+  // Animals first, then the rest.
+  const all = PICS.map((_, i) => i);
+  const ORDER = [...all.filter((i) => PICS[i].animal), ...all.filter((i) => !PICS[i].animal)];
+
   (window.EXTRA_SETS = window.EXTRA_SETS || []).push({
     id: 'color',
     title: 'Coloring',
@@ -684,8 +764,9 @@
     subtitle: 'Your crayon stays inside the lines',
     coloring: true,
     count: PICS.length,
+    order: ORDER,
     label: (i) => PICS[i].name,
     tile: (i) => tileSvg(PICS[i]),
-    build: (svg, i, api) => buildPage(svg, api, PICS[i], i + 1),
+    build: (svg, i, api) => buildPage(svg, api, PICS[i], ORDER.indexOf(i) + 1),
   });
 })();
