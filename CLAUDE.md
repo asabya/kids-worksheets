@@ -60,13 +60,15 @@ is an IIFE that shares data through `window`:
 ### Extra sets (the plug-in contract)
 
 The contract is documented at the top of `js/app.js` (`MODES`, `EXTRAS`):
-`{ id, title, chip, accent, place, subtitle?, count, label(i), tile(i), build(svg, i, api), fresh?, onInk?, coloring? }`.
+`{ id, title, chip, accent, place, subtitle?, count, label(i), tile(i), build(svg, i, api), order?, fresh?, onInk?, coloring? }`.
 A new set needs no changes to `app.js`: add a file, register it and add its
 `<script>` tag before `app.js`. `place` puts it in one of the garden's places;
 its picture goes in `PIC` in `js/garden.js` (without one, the chip is shown).
 `build` draws into the page `<svg>` (viewBox `0 0 1000 1333`) through the `api` object: the `el` element maker, stroke-font
 text, writing rows, `header`, `pageNumber`, random helpers, `toast` and
-`celebrate`. `fresh` pages are new each time they open and are never saved.
+`celebrate`. `order` lists the page indexes in the order to show them. Writing
+and stars are saved by index, so add new pages at the end and use `order` to
+move them. `fresh` pages are new each time they open and are never saved.
 `onInk` runs after each stroke, undo and clear (matching uses it to tick
 correct lines).
 

@@ -42,13 +42,15 @@
   // Extra sets (js/lines.js, js/matching.js, js/drawing.js) push themselves
   // onto window.EXTRA_SETS before this file runs. Each one is
   //   { id, title, chip, accent, place, count, label(i), tile(i), build(svg, i, api),
-  //     fresh?, onInk?(strokes, svg, api), coloring? }
+  //     order?, fresh?, onInk?(strokes, svg, api), coloring? }
   // id: lowercase letters only, used in the URL (#/<id>/<i>). Not the id of a
   //   place in js/garden.js.
   // place: where the set lives on the home page: 'abc', 'bangla', 'art' or
   //   'puzzles'. Its picture there is PIC[id] in js/garden.js, or else the chip.
   // tile(i): an Element (an <svg> is sized to fit) or a short string (emoji).
   // build: draws page i into the page <svg> (PW x PH units) with `api` below.
+  // order: the page indexes in the order to show them (tiles, previous and next).
+  //   Writing and stars are saved by index, so to move pages change `order`.
   // fresh: a new random page each time it opens; its writing is not saved,
   //   and 🎲 in the toolbar makes another one. true, or fresh(i) per page.
   // onInk: called after every stroke, undo, clear and page build, so a page
@@ -61,6 +63,7 @@
   //   data-no-ink, so that nothing starts on it.
   const EXTRAS = window.EXTRA_SETS || [];
   for (const x of EXTRAS) MODES[x.id] = Object.assign({ extra: true }, x);
+  for (const M of Object.values(MODES)) M.order = M.order || Array.from({ length: M.count }, (_, i) => i);
 
   const isFresh = (mode, i) => {
     const f = MODES[mode].fresh;
@@ -1240,9 +1243,13 @@
     toast(!ink.big ? 'The whole page 📝' : isNumbers(ink.mode) ? 'One big number 🔍' : 'One big letter 🔍');
   });
   $('#btn-new').addEventListener('click', () => showSheet(ink.mode, ink.index));
-  const pageCount = () => MODES[ink.mode].count;
-  $('#btn-prev').addEventListener('click', () => go(ink.mode, (ink.index + pageCount() - 1) % pageCount()));
-  $('#btn-next').addEventListener('click', () => go(ink.mode, (ink.index + 1) % pageCount()));
+  // Turn by pages, in the order of the set's tiles.
+  function turn(by) {
+    const { order } = MODES[ink.mode];
+    go(ink.mode, order[(order.indexOf(ink.index) + by + order.length) % order.length]);
+  }
+  $('#btn-prev').addEventListener('click', () => turn(-1));
+  $('#btn-next').addEventListener('click', () => turn(1));
 
   function updateButtons() {
     const paint = ink.tool === 'pen' || (ink.tool === 'fill' && isColoring());
@@ -1361,7 +1368,7 @@
       const M = MODES[id];
       let n = 0;
       for (let i = 0; i < M.count; i++) if (done.has(`${id}:${i}`)) n++;
-      return { id, title: M.title, subtitle: M.subtitle, chip: M.chip, accent: M.accent, place: M.place, count: M.count, done: n, star: STAR };
+      return { id, title: M.title, subtitle: M.subtitle, chip: M.chip, accent: M.accent, place: M.place, count: M.count, order: M.order, done: n, star: STAR };
     });
     GARDEN.show(view, sets, (mode, i) => pageTile(mode, i, done));
   }
