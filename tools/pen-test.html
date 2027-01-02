@@ -12,6 +12,8 @@
 /*
  * Drives the app with a pretend Apple Pencil. Serve the repository root, then
  * open tools/pen-test.html?script=<url of a test script, same origin>.
+ * For example, tools/pen-test-example.js (copy it to start your own):
+ *   http://localhost:8000/tools/pen-test.html?script=pen-test-example.js
  * The script calls penTest(async (t) => { ... }) with these helpers:
  *   await t.open('maze/0')      open a page (again: a new random one)
  *   await t.stroke([[x, y]..])  one Pencil stroke, in page units (1000 x 1333)
