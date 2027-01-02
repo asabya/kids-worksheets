@@ -46,25 +46,40 @@ Siliguri Light (SIL Open Font License, `tools/OFL.txt`). `tools/bangla_glyphs.py
 rebuilds `js/bangla-glyphs.js`. The rishi picture for ঋষি is `img/rishi.svg`.
 Words and stroke starts are in `js/bangla.js`.
 
-There are also nine more sets:
+There are also fourteen more sets:
 
+- **First Words** (10 pages): three short words on each page that rhyme (cat,
+  hat, bat) or share a middle sound. Trace the word, fill in its missing
+  letter, then write it alone.
+- **Add & Take Away** (12 pages): first sums with pictures to count, from 1 + 1
+  to making 10, then taking away with crossed-out pictures. The first answer on
+  each page is dotted to trace.
+- **গুনে লেখো** (Count and Write, 12 pages): count things and write how many in
+  Bengali digits, from ১–৩ up to ২০ in ten frames, then fill the empty wagons
+  of number trains.
 - **Tracing Lines** (12 pages): standing, sleeping and slanting lines,
   zigzags, waves, rainbow and cup curves, castles, circles, loops, spirals and
   a mixed page. Each row takes a picture somewhere (🐝 → 🌸).
+- **Shapes** (11 pages): circle, square, triangle, rectangle, oval, diamond,
+  star, heart, crescent and hexagon. Each page has a big model with arrows, a
+  picture made from the shape (a clock, a slice of pizza, a turtle), its name
+  to trace, smaller and smaller shapes, and room to draw it alone. The last
+  page is a rocket made from all ten.
 - **Matching** (9 kinds): capital ↔ small letter, number ↔ that many things,
   picture ↔ first letter, picture ↔ word, same picture, shadows, who eats
   what, Bengali number ↔ count and Bengali letter ↔ picture. Every page is
   new each time it opens, and 🎲 makes another. A correct line gets a green ✓;
   matching them all sets off the confetti.
-- **Draw Step by Step** (13 drawings): numbered steps with the new lines in
+- **Draw Step by Step** (15 drawings): numbered steps with the new lines in
   colour, a dotted picture to trace and a box to draw in. The special drawing
   is Daisy the Piglet, an original character. 🎲 *Surprise me* picks a random
   drawing each time.
-- **Coloring** (30 pictures): first the animals (Daisy the Piglet, bee, duck,
+- **Coloring** (33 pictures): first the animals (Daisy the Piglet, bee, duck,
   elephant, dinosaur, butterfly, fish, turtle, T-Rex, triceratops, frog,
-  caterpillar, cow, rabbit, cat, tiger and parrot), then apple, ball, carrot,
-  cupcake, Christmas tree, Easter egg, avocado, house, car, rocket, ice cream,
-  sun and excavator. The home tiles show them coloured in.
+  caterpillar, cow, rabbit, cat, tiger, parrot and owl), then apple, ball,
+  carrot, cupcake, Christmas tree, Easter egg, avocado, house, car, rocket, ice
+  cream, sun, excavator, snowman and flower. The home tiles show them coloured
+  in.
 - **Mazes** (6 sizes, 4 × 4 to 9 × 9): help the mouse find the cheese. The way
   turns green when the line gets there without crossing a wall, and an amber
   dot shows where a line went through one.
@@ -79,8 +94,11 @@ There are also nine more sets:
 - **Letter Hunt** (8 pages): circle every matching letter among look-alikes:
   b d p q, m n u h, capitals, i l t j, 6 9 2 5, mixed small letters, ব র ক ঝ
   and ড ঢ ঙ উ. Found letters get a green tick and a counter keeps score.
+- **What Comes Next?** (8 pages): circle what comes next: pictures that take
+  turns, small to big, turning arrows, numbers in order and by 2s, and letters
+  in order. The right one gets a green tick and fills the "?" box.
 
-The last five are new each time they open, like Matching, and 🎲 makes another.
+The last six are new each time they open, like Matching, and 🎲 makes another.
 
 On a coloring page the pen (or finger) becomes a crayon:
 
@@ -108,11 +126,13 @@ The home page is a bright garden where Daisy the Piglet lives. The title writes
 itself in the letters the child traces, and Daisy waves (tap her: she jumps,
 spins or giggles). There are four places to tap, and each opens to its sets:
 
-- **ABC & 123** (treehouse): capital letters, small letters and numbers,
-- **বাংলা** (boat): বাংলা সংখ্যা, স্বরবর্ণ and ব্যঞ্জনবর্ণ,
+- **ABC & 123** (treehouse): capital letters, small letters, numbers,
+  First Words, Add & Take Away,
+- **বাংলা** (boat): বাংলা সংখ্যা, স্বরবর্ণ, ব্যঞ্জনবর্ণ and গুনে লেখো,
 - **Art** (tent): Tracing Lines, Draw Step by Step, Coloring, Copy the Pattern,
+  Shapes,
 - **Puzzles** (burrow): Matching, Mazes, Connect the Dots, Hidden Picture,
-  Letter Hunt.
+  Letter Hunt, What Comes Next?
 
 A set opens to its pages. Pages that are done get a gold star sticker, and each
 one grows a flower in the garden. Nothing moves by itself while a worksheet is
@@ -155,8 +175,9 @@ Home screen**.
 
 The home page footer shows a views badge from [hits.sh](https://hits.sh). It
 counts one view per page load, keyed by the site URL. It needs no account and is
-off when you run the site from `localhost` or a file. To change or remove it,
-edit `COUNTER` at the top of `js/app.js`.
+off when you run the site from `localhost` or a file, or open it from another
+device on your home network (addresses such as `192.168.1.20` or `my-mac.local`).
+To change or remove it, edit `COUNTER` at the top of `js/app.js`.
 
 ## Files
 
@@ -176,7 +197,13 @@ edit `COUNTER` at the top of `js/app.js`.
 | `js/copy.js` | Copy the Pattern pages: random patterns, their mirror halves and the line checker |
 | `js/hidden.js` | Hidden Picture pages: the hidden shapes, the wobbly grid and the colour checker |
 | `js/hunt.js` | Letter Hunt pages: look-alike letters and the circle checker |
+| `js/words.js` | First Words pages: short words to trace, complete and write |
+| `js/sums.js` | Add & Take Away pages: the sums and their pictures |
+| `js/bncount.js` | গুনে লেখো pages: things to count, ten frames and number trains, in Bengali digits |
+| `js/shapes.js` | Shapes pages: the shapes, the pictures made from them and the rocket |
+| `js/next.js` | What Comes Next? pages: the pattern maker, its pictures and the circle checker |
 | `tools/pen-test.html` | Test page that draws with a pretend Pencil (see its comment) |
+| `tools/pen-test-example.js` | A short example test to run with it: draws a line, checks it is saved and undoes it |
 | `tools/link-preview.html`, `img/link-preview.png` | The picture shown when the link is shared, and the page that makes it (see its comment) |
 | `css/style.css` | Styles: the garden and its movement, worksheet, toolbar, pencils and crayons |
 | `fonts/` | Andika, regular and bold (Latin subset), and its licence |
