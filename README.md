@@ -74,9 +74,9 @@ There are also fourteen more sets:
   colour, a dotted picture to trace and a box to draw in. The special drawing
   is Daisy the Piglet, an original character. 🎲 *Surprise me* picks a random
   drawing each time.
-- **Coloring** (33 pictures): first the animals (Daisy the Piglet, bee, duck,
+- **Coloring** (34 pictures): first the animals (Daisy the Piglet, bee, duck,
   elephant, dinosaur, butterfly, fish, turtle, T-Rex, triceratops, frog,
-  caterpillar, cow, rabbit, cat, tiger, parrot and owl), then apple, ball,
+  caterpillar, cow, rabbit, cat, tiger, parrot, owl and goat), then apple, ball,
   carrot, cupcake, Christmas tree, Easter egg, avocado, house, car, rocket, ice
   cream, sun, excavator, snowman and flower. The home tiles show them coloured
   in.
