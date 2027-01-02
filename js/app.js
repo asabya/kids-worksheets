@@ -1258,21 +1258,24 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on);
     });
-    $('#btn-eraser').classList.toggle('on', ink.tool === 'eraser');
-    $('#btn-fill').classList.toggle('on', ink.tool === 'fill');
+    // Coloured in for the eye, aria-pressed for a screen reader.
+    const press = (id, on) => {
+      $(id).classList.toggle('on', on);
+      $(id).setAttribute('aria-pressed', on);
+    };
+    press('#btn-eraser', ink.tool === 'eraser');
+    press('#btn-fill', ink.tool === 'fill');
     $('#btn-fill').style.setProperty('--c', ink.crayon);
     $('#btn-size').style.setProperty('--d', [8, 15, 24][ink.size] + 'px');
     $('#btn-size').style.setProperty('--c', ink.crayon);
     $('#btn-undo').disabled = !ink.history.length;
-    $('#btn-finger').classList.toggle('on', allowFinger());
-    $('#btn-finger').setAttribute('aria-pressed', allowFinger());
+    press('#btn-finger', !!allowFinger());
     // The button shows what a tap opens.
     const other = ink.big ? 'Whole page' : isNumbers(ink.mode) ? 'One big number' : 'One big letter';
     $('#btn-big').textContent = ink.big ? '📝' : '🔍';
     $('#btn-big').title = other;
     $('#btn-big').setAttribute('aria-label', other);
-    const done = ink.mode && doneSet().has(`${ink.mode}:${ink.index}`);
-    $('#btn-done').classList.toggle('on', !!done);
+    press('#btn-done', !!ink.mode && doneSet().has(`${ink.mode}:${ink.index}`));
   }
 
   let toastTimer;
@@ -1379,7 +1382,8 @@
 
   function setupCounter() {
     const img = $('#views');
-    const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+    // This computer, or another one on the same home network.
+    const local = /^(localhost$|127\.|0\.0\.0\.0$|\[::1\]$|(10|192\.168|172\.(1[6-9]|2\d|3[01]))(\.\d+)+$)|\.local$/.test(location.hostname);
     if (!COUNTER || !/^https?:$/.test(location.protocol) || local) return;
     const path = location.pathname.replace(/index\.html$/, '').replace(/\/+$/, '');
     img.onload = () => img.parentElement.classList.add('ready');
